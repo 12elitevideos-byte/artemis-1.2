@@ -71,7 +71,7 @@ function addMsg(role, text) {
 }
 function buildPrompt() {
   if (cur.mode === "raw") return history[history.length - 1].text;
-  let turns = history.slice(-8);
+  let turns = NeumannSettings.getMemory() ? history.slice(-8) : history.slice(-1);   // memory off: answer each message on its own
   const text = (t) => t.map((m) => (m.role === "user" ? "User: " : "Assistant: ") + m.text + "\n").join("") + "Assistant:";
   while (turns.length > 1 && text(turns).length > 1100) turns = turns.slice(2);
   return text(turns);
