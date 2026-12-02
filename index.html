@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artemis - a small AI that runs in your browser</title>
+<title>Neumann AI - Artemis 1.2, a small AI that runs in your browser</title>
 <meta name="description" content="Artemis is a 30-million-parameter language model trained from scratch and run entirely in your browser. No accounts, no servers.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="chatpage">
 <header class="top"><div class="top-in">
-  <a class="brand" href="index.html"><i></i>ARTEMIS <small>30M</small></a>
-  <nav><a class="on" href="index.html">Chat</a><a href="models.html">Models</a><a href="how.html">How it's made</a><a href="about.html">About</a></nav>
+  <a class="brand" href="index.html"><i></i>NEUMANN AI</a>
+  <nav><a class="on" href="index.html">Chat</a><a href="models.html">Models</a><a href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
 </div><div id="loadline"><div></div></div></header>
 
 <div id="stage">
@@ -31,16 +31,16 @@
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
           <div class="menu" id="menu"></div>
         </div>
-        <label class="creat"><span class="l">Creativity</span><input type="range" id="temp" min="0" max="1.2" step="0.1" value="0.5" aria-label="Creativity"></label>
         <button type="button" class="pill" id="clear" style="padding:6px 11px">New chat</button>
         <span class="spacer"></span>
         <button class="send" id="send" disabled aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="sendicon"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
       </div>
     </form>
-    <p class="fine" id="fine">Artemis is a small hobby model and often gets things wrong. Nothing you type leaves your device. <a href="about.html">Learn more</a></p>
+    <p class="fine" id="fine">Artemis 1.2 is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. <a href="about.html">Learn more</a></p>
   </div></div>
 </div>
 
+<script src="settings.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const log = $("log"), box = $("box"), send = $("send"), form = $("form");
@@ -82,14 +82,14 @@ function submit(msg) {
   box.value = ""; box.style.height = "auto"; history.push({ role: "user", text: msg }); addMsg("user", msg);
   bot = addMsg("bot", ""); bot.classList.add("typing"); bot.dataset.t = "";
   busy = true; lockUI();
-  worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: +$("temp").value, maxNew: cur.mode === "raw" ? 80 : 120, raw: cur.mode === "raw" });
+  worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: NeumannSettings.getTemp(), maxNew: cur.mode === "raw" ? 80 : 120, raw: cur.mode === "raw" });
 }
 function choose(m) {
   if (cur && m.id === cur.id) return;
   if (busy) { drop = true; worker.postMessage({ type: "stop" }); }
   cur = m; ready = false; busy = false; history = []; localStorage.setItem("artemis-model", m.id);
   $("pickname").textContent = m.name; setDot("load"); renderMenu(); hero(); lockUI();
-  $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : "Artemis is a small hobby model and often gets things wrong. Nothing you type leaves your device. ";
+  $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : "Artemis 1.2 is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. ";
   worker.postMessage({ type: "load", id: m.id });
 }
 function renderMenu() {
@@ -103,7 +103,8 @@ function renderMenu() {
 worker.onmessage = (e) => {
   const m = e.data;
   if (m.id && cur && m.id !== cur.id) return;
-  if (m.type === "progress") { $("loadline").style.display = "block"; $("loadline").firstElementChild.style.width = (100 * m.got / m.total).toFixed(1) + "%"; box.placeholder = `Downloading ${cur.name}... ${(100 * m.got / m.total).toFixed(0)}%`; }
+  if (m.type === "retry") { box.placeholder = `Connection dropped, retrying (${m.attempt}/3)...`; }
+  else if (m.type === "progress") { const pct = Math.min(100, 100 * m.got / m.total); $("loadline").style.display = "block"; $("loadline").firstElementChild.style.width = pct.toFixed(1) + "%"; box.placeholder = `Downloading ${cur.name}... ${pct.toFixed(0)}%`; }
   else if (m.type === "ready") { ready = true; setDot("ok"); $("loadline").style.display = "none"; lockUI(); box.focus(); }
   else if (m.type === "token" && drop) return;
   else if (m.type === "done" && drop) { drop = false; busy = false; lockUI(); }

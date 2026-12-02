@@ -1,4 +1,4 @@
-﻿# Artemis 1.2
+﻿# Neumann AI: Artemis 1.2
 
 A 30-million-parameter chat AI that runs **entirely in your browser** (no server, nothing you type leaves your device).
 Trained from scratch by McKai Neumann on a single consumer GPU, then tuned to chat.
@@ -12,4 +12,5 @@ Try it: https://12elitevideos-byte.github.io/artemis-1.2/ - chat, model selector
 
 (c) 2026 McKai Neumann. Licensed CC BY-NC-ND 4.0 (see `LICENSE.txt`): share unmodified with credit, no commercial use, no modified versions. Not open source.
 Third-party data credits: `NOTICE.txt`.
+
 

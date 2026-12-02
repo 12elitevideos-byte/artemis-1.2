@@ -5,23 +5,48 @@ const base = self.location.href.replace(/[^/]*$/, "");
 let tok = null, model = null, cached = [], stopFlag = false, loadToken = 0;
 const STOPS = ["\nUser:", "\nAssistant:", "\n\n"];
 
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Could not load " + url.split("/").slice(-2).join("/") + " (HTTP " + r.status + ")");
+  return r.json();
+}
+
+/** Download the weights into one pre-sized buffer, verifying the exact byte count; retries from scratch if the connection drops. */
+async function download(url, expected, id, my) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, { cache: attempt === 1 ? "default" : "reload" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const all = new Uint8Array(expected); let got = 0;
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        if (got + value.length > expected) throw new Error("file is larger than expected");
+        all.set(value, got); got += value.length;
+        self.postMessage({ type: "progress", id, got, total: expected });
+        if (my !== loadToken) { reader.cancel(); return null; }  // user picked another model meanwhile
+      }
+      if (got !== expected) throw new Error("download incomplete (" + got + " of " + expected + " bytes)");
+      return all;
+    } catch (err) {
+      if (my !== loadToken) return null;
+      if (attempt === 3) throw new Error("The model download failed after 3 tries (" + err.message + "). Check your connection and reload the page.");
+      self.postMessage({ type: "retry", id, attempt: attempt + 1 });
+      await new Promise((r) => setTimeout(r, 800 * attempt));
+    }
+  }
+}
+
 async function load(id) {
   const my = ++loadToken;
   model = null; cached = [];
-  if (!tok) tok = new Tokenizer(await fetch(base + "tokenizer.json").then((r) => r.json()));
+  if (!tok) tok = new Tokenizer(await getJSON(base + "tokenizer.json"));
   const dir = base + "models/" + id + "/";
-  const layout = await fetch(dir + "weights.json").then((r) => r.json());
-  const res = await fetch(dir + "weights.bin");
-  const total = +res.headers.get("content-length") || layout.tensors.reduce((a, t) => Math.max(a, t.offset + t.bytes), 0);
-  const reader = res.body.getReader(), chunks = []; let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read(); if (done) break;
-    chunks.push(value); got += value.length; self.postMessage({ type: "progress", id, got, total });
-    if (my !== loadToken) { reader.cancel(); return; }       // user picked another model meanwhile
-  }
-  const all = new Uint8Array(got); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  const layout = await getJSON(dir + "weights.json");
+  const expected = layout.tensors.reduce((a, t) => Math.max(a, t.offset + t.bytes), 0);
+  const all = await download(dir + "weights.bin", expected, id, my);
+  if (!all || my !== loadToken) return;
   self.postMessage({ type: "status", id });
-  if (my !== loadToken) return;
   model = new Model(all.buffer, layout);
   self.postMessage({ type: "ready", id });
 }

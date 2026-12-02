@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings - Neumann AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="index.html"><i></i>NEUMANN AI</a>
+  <nav><a href="index.html">Chat</a><a href="models.html">Models</a><a href="how.html">How it's made</a><a href="about.html">About</a><a class="on" href="settings.html">Settings</a></nav>
+</div></header>
+<main class="page">
+  <div class="eyebrow">Settings</div>
+  <h1 class="big">Settings</h1>
+  <p class="lead">Saved only in this browser. There are no accounts, so nothing is sent anywhere.</p>
+
+  <h2>Creativity</h2>
+  <p>Controls how adventurous Artemis is when it picks its next word. Low is steadier and more repetitive; high is more varied and more likely to wander off. The default (0.5) is a safe middle. In our tests every setting from 0.1 to 0.9 gave about the same quality of answers, so you usually don't need to change it.</p>
+  <div class="card" style="margin-top:18px">
+    <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--mute)"><span>Steady</span><span id="val" style="color:#fff; font-family:var(--mono)">0.5</span><span>Creative</span></div>
+    <input type="range" id="temp" min="0" max="1.2" step="0.1" style="width:100%; accent-color:#fff; margin:12px 0 6px">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+      <span style="color:var(--mute); font-size:13.5px" id="msg"></span>
+      <button class="btn ghost" id="reset" type="button" style="cursor:pointer; font:inherit; font-size:14px">Reset to default</button>
+    </div>
+  </div>
+
+  <h2>Storage</h2>
+  <p>Artemis remembers your creativity setting and the last model you picked, in your browser's local storage on this device. Clearing your browser's site data resets them.</p>
+</main>
+<footer class="site"><div class="in"><span>Neumann AI &middot; &copy; 2026 McKai Neumann</span><span><a href="LICENSE.txt">CC BY-NC-ND 4.0</a> &middot; <a href="NOTICE.txt">Data credits</a> &middot; No accounts, no tracking</span></div></footer>
+<script src="settings.js"></script>
+<script>
+const S = window.NeumannSettings, t = document.getElementById("temp"), v = document.getElementById("val"), m = document.getElementById("msg");
+function show() { v.textContent = (+t.value).toFixed(1); m.textContent = (+t.value === S.DEFAULT_TEMP) ? "Default" : "Custom (default is " + S.DEFAULT_TEMP + ")"; }
+t.value = S.getTemp(); show();
+t.oninput = () => { S.setTemp(t.value); show(); };
+document.getElementById("reset").onclick = () => { S.resetTemp(); t.value = S.DEFAULT_TEMP; show(); };
+</script>
+</body>
+</html>
