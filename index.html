@@ -3,96 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Artemis 1.2 - a tiny AI that runs in your browser</title>
-<style>
-  :root { --bg:#0b0912; --panel:#151124; --line:#2a2342; --text:#ece8f7; --mute:#9a92b8; --accent:#9b6bff; --accent2:#c3a6ff; --me:#2b1f55; }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
-  header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
-  header h1 span { color: var(--accent2); }
-  header small { color: var(--mute); }
-  #banner { background: #1c1530; border-bottom: 1px solid var(--line); padding: 8px 20px; font-size: 13.5px; color: var(--mute); }
-  #banner b { color: #ffd479; font-weight: 600; }
-  #loadbar { height: 4px; background: var(--line); display: none; }
-  #loadbar div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
-  main { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
-  .row { display: flex; }
-  .row.me { justify-content: flex-end; }
-  .bubble { max-width: min(680px, 88%); padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; }
-  .me .bubble { background: var(--me); border-bottom-right-radius: 4px; }
-  .bot .bubble { background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-  .bubble.typing::after { content: "▍"; color: var(--accent2); animation: blink 1s steps(2) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .hint { color: var(--mute); font-size: 14px; text-align: center; margin: 8px auto; max-width: 560px; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
-  .chip { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; }
-  .chip:hover { border-color: var(--accent); }
-  footer { border-top: 1px solid var(--line); padding: 12px 20px 16px; background: var(--bg); }
-  form { display: flex; gap: 8px; max-width: 860px; margin: 0 auto; }
-  input[type=text] { flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; outline: none; }
-  input[type=text]:focus { border-color: var(--accent); }
-  button.send { background: var(--accent); color: #12081f; border: 0; border-radius: 12px; padding: 0 20px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.send:disabled { opacity: .45; cursor: not-allowed; }
-  button.send.stop { background: #3a2c63; color: var(--text); }
-  .tools { max-width: 860px; margin: 8px auto 0; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--mute); font-size: 13px; }
-  .tools a, .tools button { color: var(--accent2); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
-  .tools input[type=range] { accent-color: var(--accent); vertical-align: middle; width: 110px; }
-  #about { display: none; max-width: 860px; margin: 10px auto 0; font-size: 13px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 10px; }
-  #about p { margin: 6px 0; }
-</style>
+<title>Artemis - a small AI that runs in your browser</title>
+<meta name="description" content="Artemis is a 30-million-parameter language model trained from scratch and run entirely in your browser. No accounts, no servers.">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header>
-  <h1>Artemis <span>1.2</span></h1>
-  <small>a 30-million-parameter AI that runs entirely in your browser: nothing you type leaves your device</small>
-</header>
-<div id="banner"><b>Heads up:</b> Artemis is a tiny hobby model. It often gets facts, maths and instructions wrong, so please don't trust its answers.</div>
-<div id="loadbar"><div></div></div>
-<main id="chat">
-  <div class="hint" id="status">Loading the model (about 62 MB, cached after the first visit)...</div>
-</main>
-<footer>
-  <form id="form" autocomplete="off">
-    <input type="text" id="box" placeholder="Say something to Artemis..." maxlength="400" disabled>
-    <button class="send" id="send" disabled>Send</button>
-  </form>
-  <div class="tools">
-    <label>Creativity <input type="range" id="temp" min="0" max="1.2" step="0.1" value="0.5"> <span id="tv">0.5</span></label>
-    <button id="clear" type="button">New chat</button>
-    <button id="aboutbtn" type="button">About this model</button>
-  </div>
-  <div id="about">
-    <p>Artemis-30M: a decoder-only transformer (7 layers, 30.9M parameters) trained from scratch by one person on a single consumer GPU, on about 3 billion tokens, then tuned to chat.
-       Scores 8/20 on our own 10-question test: it greets you and says who it is, but gets many simple facts and sums wrong.</p>
-    <p>It runs in your browser with a small JavaScript engine; no server, no tracking, no data collected. Training text: FineWeb-Edu (ODC-By), Cosmopedia (Apache-2.0), Simple English Wikipedia (CC BY-SA); chat data written with Qwen2.5-7B-Instruct and smol-smoltalk (Apache-2.0). See <a href="NOTICE.txt" style="color:var(--accent2)">NOTICE</a>.</p>
-    <p>&copy; 2026 McKai Neumann. Licensed <a href="LICENSE.txt" style="color:var(--accent2)">CC BY-NC-ND 4.0</a>: share unmodified with credit, no commercial use, no modified versions. Not open source.</p>
-  </div>
-  <div class="tools" style="margin-top:6px"><span>&copy; 2026 McKai Neumann &middot; <a href="LICENSE.txt">CC BY-NC-ND 4.0</a></span></div>
-</footer>
+<body class="chatpage">
+<header class="top"><div class="top-in">
+  <a class="brand" href="index.html"><i></i>ARTEMIS <small>30M</small></a>
+  <nav><a class="on" href="index.html">Chat</a><a href="models.html">Models</a><a href="how.html">How it's made</a><a href="about.html">About</a></nav>
+</div><div id="loadline"><div></div></div></header>
+
+<div id="stage">
+  <div id="log"><div class="col">
+    <div id="hero">
+      <h1>Say hi to Artemis</h1>
+      <p>A tiny AI model trained from scratch, running entirely on your device. Short, simple messages work best.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div></div>
+
+  <div id="dock"><div class="col">
+    <form class="composer" id="form" autocomplete="off">
+      <textarea id="box" rows="1" maxlength="400" placeholder="Loading model..." disabled></textarea>
+      <div class="bar">
+        <div style="position:relative">
+          <button type="button" class="pill" id="pick"><span class="dot load" id="dot"></span><span id="pickname">Artemis 1.2</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+          <div class="menu" id="menu"></div>
+        </div>
+        <label class="creat"><span class="l">Creativity</span><input type="range" id="temp" min="0" max="1.2" step="0.1" value="0.5" aria-label="Creativity"></label>
+        <button type="button" class="pill" id="clear" style="padding:6px 11px">New chat</button>
+        <span class="spacer"></span>
+        <button class="send" id="send" disabled aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="sendicon"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
+      </div>
+    </form>
+    <p class="fine" id="fine">Artemis is a small hobby model and often gets things wrong. Nothing you type leaves your device. <a href="about.html">Learn more</a></p>
+  </div></div>
+</div>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const chat = $("chat"), box = $("box"), send = $("send"), status = $("status");
+const log = $("log"), box = $("box"), send = $("send"), form = $("form");
 const worker = new Worker("worker.js");
-let ready = false, busy = false, history = [], cur = null;
-const SUGGEST = ["Hello!", "Who are you?", "What is the capital of France?", "Give me three tips for studying.", "Tell me a joke."];
+const SEND = '<path d="M10 16V4M5 9l5-5 5 5"/>', STOP = '<rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>';
+const SUGGEST = { chat: ["Hello!", "Who are you?", "What is the capital of France?", "Give me three tips for studying.", "Tell me a joke."],
+                  raw: ["The history of", "Photosynthesis is the process", "In the early morning,", "A good way to learn math is"] };
+let models = [], cur = null, ready = false, busy = false, history = [], bot = null, drop = false;
 
-function add(role, text) {
-  const row = document.createElement("div"); row.className = "row " + (role === "user" ? "me" : "bot");
-  const b = document.createElement("div"); b.className = "bubble"; b.textContent = text; row.appendChild(b); chat.appendChild(row);
-  chat.scrollTop = chat.scrollHeight; return b;
+function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+function setDot(state) { $("dot").className = "dot " + state; }
+function lockUI() {
+  const can = ready && !busy;
+  box.disabled = !ready || busy; send.disabled = !ready;
+  $("sendicon").innerHTML = busy ? STOP : SEND;
+  box.placeholder = !ready ? "Loading " + (cur ? cur.name : "model") + "..." : cur.mode === "raw" ? "Type the start of some text..." : "Message Artemis";
 }
-function welcome() {
-  chat.innerHTML = "";
-  const h = document.createElement("div"); h.className = "hint";
-  h.innerHTML = "Say hi to Artemis. Short, simple messages work best.<div class='chips'></div>";
-  const c = h.querySelector(".chips");
-  SUGGEST.forEach((s) => { const x = document.createElement("button"); x.className = "chip"; x.type = "button"; x.textContent = s; x.onclick = () => submit(s); c.appendChild(x); });
-  chat.appendChild(h);
+function hero() {
+  log.firstElementChild.innerHTML = `<div id="hero"><h1>${cur.mode === "raw" ? "Artemis Base" : "Say hi to Artemis"}</h1>
+    <p>${cur.mode === "raw" ? "The pretrained model, with no chat tuning. Write the start of a sentence and it will continue it." : "A tiny AI model trained from scratch, running entirely on your device. Short, simple messages work best."}</p>
+    <div class="chips" id="chips"></div></div>`;
+  for (const s of SUGGEST[cur.mode]) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = s; b.onclick = () => submit(s); $("chips").appendChild(b); }
 }
-function prompt() {
-  // keep only the most recent turns that fit comfortably in Artemis' 512-token memory
+function addMsg(role, text) {
+  const m = document.createElement("div"); m.className = "msg " + role;
+  m.innerHTML = `<div class="who">${role === "user" ? "You" : cur.name}</div><div class="body"></div>`;
+  m.lastElementChild.textContent = text; log.firstElementChild.appendChild(m); log.scrollTop = log.scrollHeight; return m.lastElementChild;
+}
+function buildPrompt() {
+  if (cur.mode === "raw") return history[history.length - 1].text;
   let turns = history.slice(-8);
   const text = (t) => t.map((m) => (m.role === "user" ? "User: " : "Assistant: ") + m.text + "\n").join("") + "Assistant:";
   while (turns.length > 1 && text(turns).length > 1100) turns = turns.slice(2);
@@ -100,30 +78,46 @@ function prompt() {
 }
 function submit(msg) {
   msg = (msg ?? box.value).trim(); if (!msg || !ready || busy) return;
-  if (!history.length) chat.innerHTML = "";
-  box.value = ""; history.push({ role: "user", text: msg }); add("user", msg);
-  cur = add("bot", ""); cur.classList.add("typing"); cur.dataset.t = "";
-  busy = true; setBtn();
-  worker.postMessage({ type: "generate", prompt: prompt(), temperature: +$("temp").value, maxNew: 120 });
+  if (!history.length) log.firstElementChild.innerHTML = "";
+  box.value = ""; box.style.height = "auto"; history.push({ role: "user", text: msg }); addMsg("user", msg);
+  bot = addMsg("bot", ""); bot.classList.add("typing"); bot.dataset.t = "";
+  busy = true; lockUI();
+  worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: +$("temp").value, maxNew: cur.mode === "raw" ? 80 : 120, raw: cur.mode === "raw" });
 }
-function setBtn() { send.textContent = busy ? "Stop" : "Send"; send.classList.toggle("stop", busy); send.disabled = !ready; box.disabled = !ready || busy; }
+function choose(m) {
+  if (cur && m.id === cur.id) return;
+  if (busy) { drop = true; worker.postMessage({ type: "stop" }); }
+  cur = m; ready = false; busy = false; history = []; localStorage.setItem("artemis-model", m.id);
+  $("pickname").textContent = m.name; setDot("load"); renderMenu(); hero(); lockUI();
+  $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : "Artemis is a small hobby model and often gets things wrong. Nothing you type leaves your device. ";
+  worker.postMessage({ type: "load", id: m.id });
+}
+function renderMenu() {
+  $("menu").innerHTML = "";
+  for (const m of models) {
+    const o = document.createElement("button"); o.type = "button"; o.className = "opt" + (cur && m.id === cur.id ? " sel" : "");
+    o.innerHTML = `<b>${esc(m.name)}</b><small>${esc(m.desc)} (${esc(m.size)} download)</small>`;
+    o.onclick = () => { $("menu").classList.remove("open"); choose(m); }; $("menu").appendChild(o);
+  }
+}
 worker.onmessage = (e) => {
   const m = e.data;
-  if (m.type === "progress") { $("loadbar").style.display = "block"; $("loadbar").firstElementChild.style.width = (100 * m.got / m.total).toFixed(1) + "%";
-    status.textContent = `Downloading the model... ${(m.got / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB`; }
-  else if (m.type === "status") status.textContent = m.text;
-  else if (m.type === "ready") { ready = true; $("loadbar").style.display = "none"; welcome(); setBtn(); box.focus(); }
-  else if (m.type === "token") { cur.dataset.t += m.text; cur.textContent = cur.dataset.t.trimStart(); chat.scrollTop = chat.scrollHeight; }
-  else if (m.type === "done") {
-    cur.classList.remove("typing"); const t = cur.dataset.t.trim(); if (!t) cur.textContent = "(no reply)";
-    history.push({ role: "assistant", text: t || "..." }); busy = false; setBtn(); box.focus();
-  } else if (m.type === "error") { status.textContent = "Something went wrong: " + m.text; busy = false; setBtn(); }
+  if (m.id && cur && m.id !== cur.id) return;
+  if (m.type === "progress") { $("loadline").style.display = "block"; $("loadline").firstElementChild.style.width = (100 * m.got / m.total).toFixed(1) + "%"; box.placeholder = `Downloading ${cur.name}... ${(100 * m.got / m.total).toFixed(0)}%`; }
+  else if (m.type === "ready") { ready = true; setDot("ok"); $("loadline").style.display = "none"; lockUI(); box.focus(); }
+  else if (m.type === "token" && drop) return;
+  else if (m.type === "done" && drop) { drop = false; busy = false; lockUI(); }
+  else if (m.type === "token") { bot.dataset.t += m.text; bot.textContent = bot.dataset.t.replace(/^\s+/, ""); log.scrollTop = log.scrollHeight; }
+  else if (m.type === "done") { bot.classList.remove("typing"); const t = bot.dataset.t.trim(); if (!t) bot.textContent = "(no reply)"; history.push({ role: "assistant", text: t || "..." }); busy = false; lockUI(); box.focus(); }
+  else if (m.type === "error") { box.placeholder = "Something went wrong: " + m.text; busy = false; $("loadline").style.display = "none"; }
 };
-$("form").onsubmit = (e) => { e.preventDefault(); if (busy) worker.postMessage({ type: "stop" }); else submit(); };
-$("temp").oninput = () => ($("tv").textContent = $("temp").value);
-$("clear").onclick = () => { if (busy) worker.postMessage({ type: "stop" }); history = []; welcome(); };
-$("aboutbtn").onclick = () => { const a = $("about"); a.style.display = a.style.display === "block" ? "none" : "block"; };
-worker.postMessage({ type: "load" });
+form.onsubmit = (e) => { e.preventDefault(); if (busy) worker.postMessage({ type: "stop" }); else submit(); };
+box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } };
+box.oninput = () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px"; };
+$("pick").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+document.addEventListener("click", () => $("menu").classList.remove("open"));
+$("clear").onclick = () => { if (busy) { drop = true; worker.postMessage({ type: "stop" }); } history = []; busy = false; hero(); lockUI(); };
+fetch("models.json").then((r) => r.json()).then((list) => { models = list; const want = localStorage.getItem("artemis-model"); choose(models.find((m) => m.id === want) || models[0]); });
 </script>
 </body>
 </html>

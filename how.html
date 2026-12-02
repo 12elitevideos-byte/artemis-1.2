@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it's made - Artemis</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="index.html"><i></i>ARTEMIS <small>30M</small></a>
+  <nav><a href="index.html">Chat</a><a href="models.html">Models</a><a class="on" href="how.html">How it's made</a><a href="about.html">About</a></nav>
+</div></header>
+<main class="page">
+  <div class="eyebrow">How it's made</div>
+  <h1 class="big">From random numbers to a chatbot.</h1>
+  <p class="lead">Artemis was trained from scratch, not copied from another model. It started as random numbers and learned language by reading about three billion tokens of text, on one home gaming graphics card (an RTX 3060).</p>
+
+  <ol class="steps">
+    <li><b>Gather the text</b>
+      <p>About 3 billion tokens from FineWeb-Edu (educational web pages), Cosmopedia (synthetic textbooks) and Simple English Wikipedia.</p></li>
+    <li><b>Build a tokenizer</b>
+      <p>A model reads pieces of words called tokens. We trained our own byte-level tokenizer with 16,384 tokens, small enough to keep the model compact.</p></li>
+    <li><b>Pretrain</b>
+      <p>91,000 steps of predicting the next token, roughly 15 to 20 hours of graphics card time. Validation loss fell to 2.96 (perplexity 19). This produces <a href="models.html">Artemis Base</a>.</p></li>
+    <li><b>Teach it to chat</b>
+      <p>A short second stage on about 18,000 short conversations, learning only from the assistant's replies. The conversations came from a mix of sources: questions and answers written with an open model (Qwen2.5-7B-Instruct), a filtered slice of the open smol-smoltalk set, a few identity examples and script-made drills. This produces Artemis 1.2.</p></li>
+    <li><b>Test it, honestly</b>
+      <p>Standard benchmarks for the base model and a ten-question scale for the chat model. The result is a low score, and we say so on the <a href="models.html">Models</a> page.</p></li>
+    <li><b>Run it in your browser</b>
+      <p>The weights are stored in half precision (62 MB) and run by a small JavaScript engine written for this project: tokenizer, transformer and sampling. We checked it against the original model and it produces the same tokens. That is why there is no server and nothing leaves your device.</p></li>
+  </ol>
+
+  <h2>Why so small?</h2>
+  <p>It has about 31 million parameters. Today's well-known chatbots have tens or hundreds of billions, thousands of times more. A model this small cannot store many facts or do reliable arithmetic, however it is trained. What it can do is hold a short, simple conversation and run on almost any device, which is the point of the project.</p>
+  <div class="note"><p>Artemis was trained on public web and educational text and tuned on synthetic chats. It can say things that are wrong or odd. Treat it as a toy.</p></div>
+</main>
+<footer class="site"><div class="in"><span>&copy; 2026 McKai Neumann</span><span><a href="LICENSE.txt">CC BY-NC-ND 4.0</a> &middot; <a href="NOTICE.txt">Data credits</a> &middot; No accounts, no tracking</span></div></footer>
+</body>
+</html>
