@@ -1,6 +1,8 @@
 [
+  {"id": "artemis-1.3", "name": "Artemis 1.3", "mode": "chat", "size": "62 MB",
+   "desc": "Newest and improved. Same size as 1.2, tuned on cleaner, checked conversations. Scores higher on our test."},
   {"id": "artemis-1.2", "name": "Artemis 1.2", "mode": "chat", "size": "62 MB",
-   "desc": "Chat model. Greets you, says who it is, answers short simple questions (often wrongly)."},
+   "desc": "The earlier chat model. Greets you, says who it is, answers short simple questions (often wrongly)."},
   {"id": "artemis-base", "name": "Artemis Base", "mode": "raw", "size": "62 MB",
    "desc": "Pretrained only. No chat: type the start of some text and it continues it."}
 ]

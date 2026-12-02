@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neumann AI - Artemis 1.2, a small AI that runs in your browser</title>
+<title>Neumann AI - Artemis, a small AI that runs in your browser</title>
 <meta name="description" content="Artemis is a 30-million-parameter language model trained from scratch and run entirely in your browser. No accounts, no servers.">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -27,7 +27,7 @@
       <textarea id="box" rows="1" maxlength="400" placeholder="Loading model..." disabled></textarea>
       <div class="bar">
         <div style="position:relative">
-          <button type="button" class="pill" id="pick"><span class="dot load" id="dot"></span><span id="pickname">Artemis 1.2</span>
+          <button type="button" class="pill" id="pick"><span class="dot load" id="dot"></span><span id="pickname">Artemis 1.3</span>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
           <div class="menu" id="menu"></div>
         </div>
@@ -36,7 +36,7 @@
         <button class="send" id="send" disabled aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="sendicon"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
       </div>
     </form>
-    <p class="fine" id="fine">Artemis 1.2 is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. <a href="about.html">Learn more</a></p>
+    <p class="fine" id="fine">Artemis 1.3 is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. <a href="about.html">Learn more</a></p>
   </div></div>
 </div>
 
@@ -94,7 +94,7 @@ function choose(m) {
   if (busy) { drop = true; worker.postMessage({ type: "stop" }); }
   cur = m; ready = false; busy = false; history = []; localStorage.setItem("artemis-model", m.id);
   $("pickname").textContent = m.name; setDot("load"); renderMenu(); hero(); lockUI();
-  $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : "Artemis 1.2 is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. ";
+  $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : cur.name + " is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. ";
   worker.postMessage({ type: "load", id: m.id });
 }
 function renderMenu() {
