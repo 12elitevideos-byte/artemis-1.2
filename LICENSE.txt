@@ -1,0 +1,14 @@
+Artemis 1.2 (Artemis-30M): model weights, website and accompanying files
+Copyright (c) 2026 McKai Neumann. Some rights reserved.
+
+This work is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License (CC BY-NC-ND 4.0).
+Full legal text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+Summary:        https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+In short, you may copy and share the unmodified work, provided that you:
+  - give appropriate credit to McKai Neumann and link to this license (Attribution);
+  - do not use it for commercial purposes (NonCommercial);
+  - do not remix, transform, modify or build upon it, and do not distribute modified versions (NoDerivatives).
+
+This is not open source. Use of the hosted web page for ordinary chatting is permitted. Third-party training data credited in NOTICE.txt
+remains under its own licences. This summary is not legal advice and does not replace the licence text linked above.

@@ -1,0 +1,13 @@
+Artemis 1.2 - third-party credits
+
+The model was trained from random initialisation on text from the following sources, which remain under their own licences:
+  - FineWeb-Edu (HuggingFaceFW/fineweb-edu), ODC-By 1.0 - https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+  - Cosmopedia (HuggingFaceTB/cosmopedia), Apache-2.0 - https://huggingface.co/datasets/HuggingFaceTB/cosmopedia
+  - Simple English Wikipedia, CC BY-SA 4.0 - https://simple.wikipedia.org (text by Wikipedia contributors)
+
+Chat tuning data:
+  - Conversations written with Qwen2.5-7B-Instruct (Apache-2.0), from questions the same model wrote
+  - smol-smoltalk and everyday-conversations (HuggingFaceTB/smol-smoltalk), Apache-2.0
+  - Short drills and identity examples written by the author
+
+Artemis is a small hobby model and often gives wrong answers.
