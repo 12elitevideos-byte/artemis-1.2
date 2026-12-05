@@ -290,17 +290,30 @@ function buildUI(m, body) {
     const log = el("div", { className: "chatlog" }), ta1 = ta("Type a message and press Enter", "", 2), send = el("button", { className: "sm", type: "button" }, "Send"), stop = el("button", { className: "sm ghost", type: "button" }, "Stop"), clear = el("button", { className: "sm ghost", type: "button" }, "New chat");
     const hasTpl = !!P.tokenizer?.chat_template; let hist = [];
     const sys = el("input", { type: "text", value: "You are a helpful, honest assistant. Keep answers short and clear.", placeholder: "System prompt" });
-    put(hasTpl ? el("label", { className: "f" }, "System prompt") : "", hasTpl ? sys : "", log, ta1, el("div", { className: "row2" }, send, stop, clear));
+    // reasoning models write <think>...</think> before the answer: keep it out of the way (collapsed), and let Qwen3 skip it entirely
+    const canToggle = /qwen3/i.test(m.name) && hasTpl, think = el("input", { type: "checkbox" });
+    put(hasTpl ? el("label", { className: "f" }, "System prompt") : "", hasTpl ? sys : "", canToggle ? el("label", { className: "f", style: "cursor:pointer" }, think, " Let the model think first (slower, sometimes better answers)") : "", log, ta1, el("div", { className: "row2" }, send, stop, clear));
+    const render = (box, text) => {
+      const open = text.indexOf("<think>"), close = text.indexOf("</think>");
+      if (open < 0 && close < 0) { box.textContent = text; return; }
+      const thinkText = close >= 0 ? text.slice(open >= 0 ? open + 7 : 0, close) : text.slice(open + 7), answer = close >= 0 ? text.slice(close + 8) : "";
+      if (close >= 0 && !thinkText.trim()) { box.textContent = answer.trim(); return; }
+      const wasOpen = box.querySelector("details")?.open;
+      const d = el("details", { style: "margin-bottom:8px;color:var(--mute);font-size:13.5px" }, el("summary", { style: "cursor:pointer" }, close >= 0 ? "Thinking (hidden by default, click to read)" : "Thinking..."), el("div", { style: "white-space:pre-wrap;margin-top:6px" }, thinkText.trim()));
+      if (wasOpen) d.open = true;
+      box.replaceChildren(d, el("div", {}, answer.trim()));
+    };
     const add = (w, t) => { const d = el("div", { className: "m " + (w === "You" ? "u" : "a") }, el("div", { className: "w" }, w), el("div", { className: "b" }, t)); log.append(d); log.scrollTop = log.scrollHeight; return d.lastChild; };
     const doSend = async () => {
       const t = ta1.value.trim(); if (!t || send.disabled) return; ta1.value = ""; send.disabled = true; gen.stop = false; add("You", t); const b = add(m.name, "..."); let acc = "";
       try {
         const { TextStreamer, InterruptableStoppingCriteria } = T; const sc = new InterruptableStoppingCriteria(); stop.onclick = () => { gen.stop = true; sc.interrupt(); };
         let input; if (hasTpl) { hist.push({ role: "user", content: t }); input = [{ role: "system", content: sys.value }, ...hist.slice(-12)]; } else input = t;
-        const streamer = new TextStreamer(P.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { acc += s; b.textContent = acc; log.scrollTop = log.scrollHeight; } });
-        await P(input, { max_new_tokens: 400, do_sample: true, temperature: 0.7, top_p: 0.9, repetition_penalty: 1.1, streamer, stopping_criteria: sc });
-        if (hasTpl) hist.push({ role: "assistant", content: acc });
-      } catch (e) { b.textContent = acc + "\n[Error: " + (e.message || e) + "]"; }
+        if (canToggle && !think.checked) input = P.tokenizer.apply_chat_template(input, { add_generation_prompt: true, tokenize: false, enable_thinking: false });
+        const streamer = new TextStreamer(P.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: s => { acc += s.replace(/<\|(im_end|endoftext|end_of_text|eot_id|end)\|>|<\|im_start\|>/g, ""); render(b, acc); log.scrollTop = log.scrollHeight; } });
+        await P(input, { max_new_tokens: think.checked || /deepseek-r1/i.test(m.name) ? 1200 : 400, do_sample: true, temperature: 0.7, top_p: 0.9, repetition_penalty: 1.1, streamer, stopping_criteria: sc });
+        if (hasTpl) hist.push({ role: "assistant", content: acc.replace(/<think>[\s\S]*?<\/think>/g, "").trim() });
+      } catch (e) { render(b, acc); b.append("\n[Error: " + (e.message || e) + "]"); }
       send.disabled = false; ta1.focus();
     };
     send.onclick = doSend; ta1.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); doSend(); } }; clear.onclick = () => { hist = []; log.replaceChildren(); };
