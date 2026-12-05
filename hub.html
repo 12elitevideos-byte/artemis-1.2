@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More AI - Neumann AI</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="index.html"><i></i>NEUMANN AI</a>
+  <nav><a href="index.html">Chat</a><a href="models.html">Models</a><a class="on" href="hub.html">More AI</a><a href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
+</div></header>
+
+<div class="hub">
+  <aside id="side"></aside>
+  <section>
+    <div class="hubhead">
+      <div class="eyebrow">Try other AI models we didn't make</div>
+      <h1>Run real AI models on your own computer.</h1>
+      <p class="lead">Pick an open model, download it once into this browser, and use it on your own graphics card. Nothing you type, upload or record is sent to us or anyone else. You can delete any model again whenever you like.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="hw" id="hw">Checking your hardware...</div>
+
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search models, for example qwen, whisper, depth...">
+      <select id="sort">
+        <option value="pop">Most popular</option>
+        <option value="small">Smallest first</option>
+        <option value="big">Largest first</option>
+        <option value="az">Name A to Z</option>
+      </select>
+      <select id="maxsz">
+        <option value="0">Any size</option>
+        <option value="100">Under 100 MB</option>
+        <option value="500">Under 500 MB</option>
+        <option value="1500">Under 1.5 GB</option>
+        <option value="2500">Under 2.5 GB</option>
+      </select>
+      <label><input type="checkbox" id="onlydl"> Downloaded only</label>
+    </div>
+
+    <div id="storage"></div>
+    <div id="list"></div>
+
+    <div class="note2" style="margin-top:34px"><b>The honest limits.</b> These models run in your browser, so the biggest chat models here are about 3 billion parameters (a 1 to 3 GB download), not frontier-scale systems. Image <i>generation</i> (text to picture) is not offered: there are no maintained browser-ready generators, so this page covers the other half: removing backgrounds, depth maps, detecting objects, describing pictures, reading text, upscaling, speech and more. Models are downloaded straight from Hugging Face to your browser, and each model keeps its own licence (shown on every card). Some are research or non-commercial only.</div>
+  </section>
+</div>
+
+<div class="ov" id="ov"><div class="pn" id="pn"></div></div>
+
+<footer class="site"><div class="in"><span>Neumann AI &middot; &copy; 2026 McKai Neumann</span><span><a href="LICENSE.txt">CC BY-NC-ND 4.0</a> &middot; <a href="NOTICE.txt">Data credits</a> &middot; No accounts, no tracking</span></div></footer>
+<script src="hub.js" type="module"></script>
+</body>
+</html>
