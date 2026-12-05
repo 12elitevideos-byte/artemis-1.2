@@ -100,8 +100,10 @@ async function boot() {
     if (m.task === "segmentation" && /rmbg|modnet|birefnet|isnet|background/i.test(m.name)) m.task = "background-removal";
     return m;
   }).filter(m => !/(tiny-random|random|dummy|test-|-test|ONNX-MHA|ONNX-GQA|onnx-web|conversational|-optimized)/i.test(m.name) && m.size > 5e5)
+    // speech/audio models that need their own runtime are hidden: only these families run here
+    .filter(m => !["text-to-speech", "text-to-audio"].includes(m.task) || /^kokoro-82m(-v1\.0)?-onnx$|^mms-tts|speecht5|musicgen/i.test(m.name))
     .filter(m => m.task !== "chat" || (RUNNABLE_CHAT.test(m.name) && !BAD_CHAT.test(m.name)));
-  for (const m of CAT) m.desc = describe(m);
+  for (const m of CAT) { m.desc = describe(m); if (/musicgen/i.test(m.name)) { m.size = 657e6; m.dtype = "q8"; m.desc = "Makes short music clips from a text description. It runs on your CPU, so a 10-second clip takes a minute or two."; } }
   CAT = [...OURS.map(o => ({ ...o })), ...CAT];
   await probeHW(); await scanCache(); renderAll();
   const p = new URLSearchParams(location.search); if (p.get("task") && TASKS[p.get("task")]) setTask(p.get("task"));
@@ -234,6 +236,11 @@ async function ensureLoaded(m, st, bars) {
     const tts = await KokoroTTS.from_pretrained(m.id, { dtype: m.dtype === "fp32" ? "fp32" : m.dtype, device, progress_callback: prog });
     loaded = { id: m.id, pipe: tts, kokoro: true }; return;
   }
+  if (/musicgen/i.test(m.name)) {   // MusicGen is not a pipeline: load tokenizer + model with the documented per-part precisions (about 660 MB), on the CPU
+    const tokenizer = await lb.AutoTokenizer.from_pretrained(m.id, { progress_callback: prog });
+    const model = await lb.MusicgenForConditionalGeneration.from_pretrained(m.id, { dtype: { text_encoder: "q8", decoder_model_merged: "q8", encodec_decode: "fp32" }, device: "wasm", progress_callback: prog });
+    loaded = { id: m.id, pipe: model, tokenizer, music: true }; return;
+  }
   const name = m.task === "text-to-speech" || m.task === "text-to-audio" ? m.task : T_[m.task];
   if (!name) throw new Error("this kind of model is not supported yet");
   const o2 = { ...opt }; if (m.task === "chat" && !hw.webgpu) o2.dtype = o2.dtype || "q8";
@@ -341,6 +348,18 @@ function buildUI(m, body) {
   if (k === "fill-mask") { const mt = P.tokenizer.mask_token || "[MASK]"; const i = ta("Text with a mask", `Paris is the ${mt} of France.`); put(el("div", { className: "st" }, "Use the mask token " + mt + " where a word is missing."), i); go.onclick = run(async () => { const r = await P(i.value, { top_k: 5 }); out.replaceChildren(...r.map(x => el("div", { className: "barrow" }, el("span", {}, x.token_str), el("i", { style: `width:${Math.max(3, 260 * x.score)}px` }), (x.score * 100).toFixed(1) + "%"))); }); put(go, out); return; }
   if (k === "speech-to-text") { audioPicker(body, f => audioFile = f); go.onclick = run(async () => { if (!audioFile) throw new Error("choose or record some audio first"); const a = await decodeAudio(audioFile); const multi = !/\.en$|-en$/i.test(m.name); const r = await P(a, { chunk_length_s: 30, stride_length_s: 5, ...(multi ? { task: "transcribe" } : {}) }); status(r.text.trim() || "(no speech found)"); }); put(go, out); return; }
   if (k === "audio-classification") { audioPicker(body, f => audioFile = f); go.onclick = run(async () => { if (!audioFile) throw new Error("choose or record some audio first"); const r = await P(await decodeAudio(audioFile), { top_k: 5 }); out.replaceChildren(...r.map(x => el("div", { className: "barrow" }, el("span", {}, x.label), el("i", { style: `width:${Math.max(3, 260 * x.score)}px` }), (x.score * 100).toFixed(1) + "%"))); }); put(go, out); return; }
+  if (loaded.music) {
+    const i = ta("Describe the music", "A calm piano melody with soft strings", 2), len = el("select", { style: "margin-top:8px;background:var(--panel);color:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px" }, el("option", { value: 256 }, "About 5 seconds"), el("option", { value: 512, selected: true }, "About 10 seconds"), el("option", { value: 768 }, "About 15 seconds"));
+    put(el("div", { className: "st" }, "Runs on your CPU, so it is slow: a 10-second clip can take a minute or two. Keep this tab open while it works."), i, len);
+    go.textContent = "Make music";
+    go.onclick = run(async () => {
+      const inputs = loaded.tokenizer(i.value);
+      const audio = await P.generate({ ...inputs, max_new_tokens: +len.value, do_sample: true, guidance_scale: 3 });
+      const rate = P.config?.audio_encoder?.sampling_rate || 32000;
+      const url = URL.createObjectURL(wavBlob(audio.data, rate)); const au = el("audio", { controls: true, src: url, style: "width:100%" });
+      out.replaceChildren(au, el("a", { className: "sm ghost", href: url, download: "music.wav", style: "text-decoration:none;display:inline-block;margin-top:8px" }, "Save as .wav")); au.play().catch(() => {});
+    }); put(go, out); return;
+  }
   if (k === "text-to-speech" || k === "text-to-audio") {
     const i = ta("Text to speak", k === "text-to-audio" ? "A calm piano melody" : "Hello! This voice is running on your own computer.", 3); put(i);
     let voice = null; if (loaded.kokoro) { voice = el("select", { style: "margin-top:8px;background:var(--panel);color:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px" }); const vs = loaded.pipe.list_voices ? Object.keys(loaded.pipe.voices || {}) : []; for (const v of (vs.length ? vs : ["af_heart", "af_bella", "am_michael", "bf_emma", "bm_george"])) voice.append(el("option", { value: v }, v)); put(el("label", { className: "f" }, "Voice"), voice); }
