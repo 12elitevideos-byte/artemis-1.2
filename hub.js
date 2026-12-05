@@ -189,7 +189,8 @@ async function lib() { if (!T) { T = await import(TJS); T.env.allowLocalModels =
 const ov = $("#ov"), pn = $("#pn");
 ov.addEventListener("mousedown", e => { if (e.target === ov) closePanel(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
-function closePanel() { ov.classList.remove("open"); pn.replaceChildren(); gen.stop = true; }
+let runtimeBroken = false; // after a failed load the in-page runtime can stay in a bad state, so a reload gives the next model a clean start
+function closePanel() { const was = ov.classList.contains("open"); ov.classList.remove("open"); pn.replaceChildren(); gen.stop = true; if (was && runtimeBroken) location.reload(); }
 const gen = { stop: false };
 
 async function openPanel(m) {
@@ -202,7 +203,13 @@ async function openPanel(m) {
     await ensureLoaded(m, st, bars); bars.replaceChildren();
     st.textContent = (hw.webgpu ? "Running on your graphics card (WebGPU)." : "Running on your CPU (WebAssembly), so expect it to be slow.") + " Nothing leaves this tab.";
     await scanCache(); renderStorage(); renderList(); buildUI(m, body);
-  } catch (e) { console.error(e); bars.replaceChildren(); st.textContent = "Could not load this model: " + (e.message || e) + ". Some models need a newer browser or more graphics memory. Try a smaller one."; }
+  } catch (e) {
+    console.error(e); bars.replaceChildren(); loaded = null; runtimeBroken = true;
+    const raw = String(e.message || e);
+    st.textContent = /^\d+$/.test(raw)
+      ? "This model could not start. Usually that means it needs more graphics memory than is free right now, or it is a conversion that this browser runtime cannot run. Close other tabs or apps that use the graphics card, or try a smaller model. (Closing this window reloads the page so the next model starts clean.)"
+      : "Could not load this model: " + raw + ". Some models need a newer browser or more graphics memory. Try a smaller one. (Closing this window reloads the page so the next model starts clean.)";
+  }
 }
 
 async function ensureLoaded(m, st, bars) {
