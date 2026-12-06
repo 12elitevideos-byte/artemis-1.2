@@ -49,7 +49,7 @@ const DESC = [
 ];
 const describe = m => { for (const [re, t] of DESC) if (re.test(m.name)) return t; return (TASKS[m.task] || [])[2] || ""; };
 const RUNNABLE_CHAT = /(qwen|smollm|llama|phi|gemma|tinyllama|deepseek|gpt2|pythia|opt-|lfm|granite|olmo|stablelm|mobilellm|exaone|ministral|mistral|danube|bloom|codegen|nanochat|tiny-?stories|cerebras|falcon)/i;
-const BAD_CHAT = /(vl|vision|-it-\d?b?-?mm|gemma-?3n|gemma-3-4b|audio|omni|moe|a3b|embed|reward|guard|safety|pixtral|janus|whisper|clip|lora|mlx)/i;
+const BAD_CHAT = /(heretic|vl|vision|-it-\d?b?-?mm|gemma-?3n|gemma-3-4b|audio|omni|moe|a3b|embed|reward|guard|safety|pixtral|janus|whisper|clip|lora|mlx)/i;
 
 const fmtB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
 const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
