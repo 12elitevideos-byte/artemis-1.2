@@ -90,7 +90,7 @@ function submit(msg) {
   outBlocked = false; history.push({ role: "user", text: msg }); addMsg("user", msg);
   bot = addMsg("bot", ""); bot.classList.add("typing"); bot.dataset.t = "";
   busy = true; lockUI();
-  if (cur.engine === "llm") worker.postMessage({ type: "generate", messages: [{ role: "system", content: VESTA_SYS }, ...(NeumannSettings.getMemory() ? history.slice(-10) : history.slice(-1)).map((h) => ({ role: h.role === "user" ? "user" : "assistant", content: h.text }))], temperature: 0.5, maxNew: 400, repPen: 1.1 });
+  if (cur.engine === "llm") worker.postMessage({ type: "generate", messages: [{ role: "system", content: cur.system || VESTA_SYS }, ...(NeumannSettings.getMemory() ? history.slice(-10) : history.slice(-1)).map((h) => ({ role: h.role === "user" ? "user" : "assistant", content: h.text }))], temperature: 0.5, maxNew: 400, repPen: 1.1 });
   else worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: NeumannSettings.getTemp(), maxNew: cur.mode === "raw" ? 80 : cur.engine === "vesta" ? 200 : 120, raw: cur.mode === "raw", repPen: cur.repPen || 1 });
 }
 function useWorker(kind) {
@@ -107,7 +107,7 @@ function choose(m) {
   $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : cur.name + " is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. ";
   useWorker(m.engine === "llm" ? "llm" : "tiny"); drop = false;
   if (m.engine === "llm" && !HAS_GPU) $("fine").firstChild.textContent = "This browser has no WebGPU, so " + m.name + " will run on the CPU and be slow. Chrome or Edge on a computer with a graphics card is best. ";
-  worker.postMessage({ type: "load", id: m.id, device: new URLSearchParams(location.search).get("device") || (HAS_GPU ? "webgpu" : "wasm") });
+  worker.postMessage({ type: "load", id: m.id, hf: m.hf || "", device: new URLSearchParams(location.search).get("device") || (HAS_GPU ? "webgpu" : "wasm") });
 }
 function renderMenu() {
   $("menu").innerHTML = "";

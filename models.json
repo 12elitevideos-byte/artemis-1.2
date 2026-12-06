@@ -1,11 +1,22 @@
 [
  {
+  "id": "athena-1.5",
+  "name": "Athena 1.5",
+  "mode": "chat",
+  "engine": "llm",
+  "size": "1.7 GB",
+  "system": "You are Athena, a helpful AI assistant made by Neumann AI. You are good at web development and answering questions. If you are not sure about a fact, say so instead of guessing.",
+  "hf": "McK41/athena-1.5",
+  "desc": "Our newest and smartest model. Good at web code (HTML, CSS, JavaScript), facts, math and everyday chat. Large download, needs a graphics card (WebGPU, Chrome or Edge)."
+ },
+ {
   "id": "vesta-2.2",
   "name": "Vesta 2.2",
   "mode": "chat",
   "engine": "llm",
   "size": "500 MB",
-  "desc": "Our best model. Much smarter: does math, answers questions, writes stories. Needs a computer with a graphics card (WebGPU, Chrome or Edge)."
+  "desc": "Our best model. Much smarter: does math, answers questions, writes stories. Needs a computer with a graphics card (WebGPU, Chrome or Edge).",
+  "system": "You are Vesta, a friendly AI assistant made by Neumann AI. Give clear, helpful answers in plain text."
  },
  {
   "id": "vesta-1.1",

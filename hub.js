@@ -31,6 +31,7 @@ const TASKS = {
   caption: ["Image Captioning", "Vision plus language", "Write a sentence describing a picture."],
 };
 const OURS = [
+  { id: "athena-1.5", name: "Athena 1.5", author: "Neumann AI", task: "ours", size: 1698000000, license: "Apache-2.0", downloads: 0, desc: "Our newest and smartest model: web code, facts, math and everyday chat. Large download. Needs WebGPU (Chrome or Edge).", href: "index.html?model=athena-1.5" },
   { id: "vesta-2.2", name: "Vesta 2.2", author: "Neumann AI", task: "ours", size: 496172544, license: "Apache-2.0", downloads: 0, desc: "Our best chat model. Does math, answers questions, writes stories. Needs WebGPU (Chrome or Edge).", href: "index.html?model=vesta-2.2" },
   { id: "vesta-1.1", name: "Vesta 1.1", author: "Neumann AI", task: "ours", size: 302421504, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "151 million parameters, trained from scratch by us. Runs on any computer, a bit slower.", href: "index.html?model=vesta-1.1" },
   { id: "artemis-1.3", name: "Artemis 1.3", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "Our newest chat model, 30.9 million parameters. Scored 11 out of 20 on our own test. Runs from this website.", href: "index.html" },
@@ -75,7 +76,7 @@ async function scanCache() {
     if (await caches.has(VCACHE)) {   // our own Vesta models live in their own cache
       const v = await caches.open(VCACHE);
       for (const req of await v.keys()) {
-        const m = req.url.match(/\/models\/(vesta-[^/]+)\//); if (!m) continue;
+        const m = req.url.match(/(?:\/models\/|huggingface\.co\/[^/]+\/)((?:vesta|athena)-[0-9.]+)\//); if (!m) continue;
         let sz = 0; try { const r = await v.match(req); sz = +(r.headers.get("content-length") || 0); if (!sz) sz = (await r.clone().blob()).size; } catch {}
         const e = cached.get(m[1]) || { bytes: 0, files: 0 }; e.bytes += sz; e.files++; cached.set(m[1], e);
       }
@@ -83,7 +84,7 @@ async function scanCache() {
   } catch (e) { console.warn("cache scan failed", e); }
 }
 async function deleteModel(id) {
-  if (/^vesta-/.test(id)) { const v = await caches.open(VCACHE); for (const req of await v.keys()) if (req.url.includes("/models/" + id + "/")) await v.delete(req); return; }
+  if (/^(vesta|athena)-/.test(id)) { const v = await caches.open(VCACHE); for (const req of await v.keys()) if (req.url.includes("/" + id + "/")) await v.delete(req); return; }
   const c = await caches.open(CACHE);
   for (const req of await c.keys()) if (req.url.startsWith(`https://huggingface.co/${id}/resolve/`)) await c.delete(req);
   if (loaded && loaded.id === id) { try { await loaded.pipe?.dispose?.(); } catch {} loaded = null; }
@@ -158,7 +159,7 @@ function card(m) {
   const acts = el("div", { className: "acts" });
   if (ours) {
     acts.append(el("a", { className: "sm", href: m.href, style: "text-decoration:none" }, "Chat with it"));
-    if (dl && /^vesta-/.test(m.id)) { const del = el("button", { className: "sm ghost danger", type: "button" }, "Delete download"); del.onclick = async () => { del.disabled = true; await deleteModel(m.id); await scanCache(); renderAll(); }; acts.append(del); }
+    if (dl && /^(vesta|athena)-/.test(m.id)) { const del = el("button", { className: "sm ghost danger", type: "button" }, "Delete download"); del.onclick = async () => { del.disabled = true; await deleteModel(m.id); await scanCache(); renderAll(); }; acts.append(del); }
   }
   else {
     const run = el("button", { className: "sm", type: "button" }, dl ? "Run" : "Download and run"); run.onclick = () => openPanel(m); acts.append(run);

@@ -14,6 +14,10 @@ Vesta 2.2 (models/vesta-2.2):
   - Fine-tuned from Qwen2.5-0.5B-Instruct by the Qwen team, Alibaba Cloud (https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct), licensed under the Apache License 2.0
     (https://www.apache.org/licenses/LICENSE-2.0). Changes: LoRA chat fine-tuning on Neumann AI conversation data, merged, converted to 4-bit ONNX for the browser.
     These weights remain under the Apache License 2.0, not the site license.
+Athena 1.5 (hosted at https://huggingface.co/McK41/athena-1.5):
+  - Fine-tuned from Qwen3-1.7B by the Qwen team, Alibaba Cloud (https://huggingface.co/Qwen/Qwen3-1.7B), licensed under the Apache License 2.0
+    (https://www.apache.org/licenses/LICENSE-2.0). Changes: LoRA fine-tuning on code, chat and facts data (Magicoder, CodeFeedback, smol-smoltalk, TriviaQA, Neumann AI conversations), merged, converted to 4-bit ONNX for the browser.
+    These weights remain under the Apache License 2.0, not the site license.
 Vesta 1.1 (models/vesta-1.1): trained from scratch by Neumann AI on the same text sources as Artemis.
 
 Artemis and Vesta are small hobby models and often give wrong answers.
