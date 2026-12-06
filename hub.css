@@ -77,3 +77,31 @@
 .pn .barrow i { display: block; height: 6px; background: #fff; border-radius: 99px; }
 .pn .barrow span { min-width: 120px; color: #cfcfcf; }
 @media (max-width: 860px) { .hub { grid-template-columns: 1fr; gap: 14px; padding-top: 22px; } .hub aside { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px; } .hub aside h4 { width: 100%; } .tk { width: auto; gap: 8px; border: 1px solid var(--line2); border-radius: 99px; } }
+
+/* chat models: a real chat window */
+.pn.chatwin { width: min(860px, 100%); height: min(88vh, 900px); display: flex; flex-direction: column; padding: 18px 20px 16px; }
+.pn.chatwin > .hd, .pn.chatwin > .st { flex: none; }
+.pn.chatwin > div:last-child { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pn.chatwin .chatbar { display: flex; align-items: center; gap: 10px; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0 10px; flex: none; position: relative; }
+.pn.chatwin .copts summary { cursor: pointer; color: var(--mute); font-size: 13px; }
+.pn.chatwin .copts[open] { position: absolute; z-index: 5; top: 36px; left: 0; right: 0; background: #111; border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px 12px; }
+.pn.chatwin .chatlog { flex: 1; max-height: none; min-height: 0; margin: 0; padding: 18px 4px 8px 2px; overflow-y: auto; }
+.pn.chatwin .chello { text-align: center; padding-top: 6vh; }
+.pn.chatwin .chello h3 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.02em; }
+.pn.chatwin .chello p { color: var(--mute); margin: 0 0 16px; font-size: 14px; }
+.pn.chatwin .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pn.chatwin .chip { background: transparent; color: #ddd; border: 1px solid var(--line2); border-radius: 99px; padding: 7px 13px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.pn.chatwin .chip:hover { background: var(--hover); }
+.pn.chatwin .m { display: flex; gap: 11px; margin: 0 0 18px; }
+.pn.chatwin .m.u { justify-content: flex-end; }
+.pn.chatwin .m.u .b { background: var(--me); padding: 9px 15px; border-radius: 18px 18px 4px 18px; max-width: 85%; display: block; }
+.pn.chatwin .m .av { flex: none; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#8b5cf6); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-top: 2px; }
+.pn.chatwin .m .mcc { min-width: 0; }
+.pn.chatwin .m.a .w { text-transform: none; letter-spacing: 0; font-family: inherit; font-size: 12.5px; font-weight: 600; color: #cfcfcf; }
+.pn.chatwin .m.a .b { line-height: 1.6; }
+.pn.chatwin .b.typing::after { content: ""; display: inline-block; width: 8px; height: 15px; background: #fff; margin-left: 2px; vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+.pn.chatwin .composer2 { flex: none; display: flex; align-items: flex-end; gap: 8px; border: 1px solid var(--line2); border-radius: 22px; background: var(--panel); padding: 6px 8px 6px 14px; margin-top: 8px; }
+.pn.chatwin .composer2 textarea { border: 0; background: transparent; margin: 0; padding: 8px 0; resize: none; max-height: 140px; flex: 1; }
+.pn.chatwin .sendbtn { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; color: #000; font-size: 18px; font-weight: 700; cursor: pointer; }
+.pn.chatwin .sendbtn:disabled { opacity: .35; cursor: default; }
+@keyframes blink { 50% { opacity: 0; } }

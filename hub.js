@@ -196,7 +196,7 @@ function closePanel() { const was = ov.classList.contains("open"); ov.classList.
 const gen = { stop: false };
 
 async function openPanel(m) {
-  pn.replaceChildren(); ov.classList.add("open");
+  pn.replaceChildren(); pn.classList.toggle("chatwin", m.task === "chat"); ov.classList.add("open");
   const st = el("div", { className: "st" }), bars = el("div"), body = el("div");
   const x = el("button", { className: "x", type: "button", title: "Close" }, "×"); x.onclick = closePanel;
   pn.append(el("div", { className: "hd" }, el("div", {}, el("h2", {}, m.name), el("small", {}, `${m.id}  ·  ${fmtB(m.size)}  ·  ${m.dtype}${m.license ? "  ·  " + m.license : ""}`)), x), st, bars, body);
@@ -244,7 +244,15 @@ async function ensureLoaded(m, st, bars) {
   const name = m.task === "text-to-speech" || m.task === "text-to-audio" ? m.task : T_[m.task];
   if (!name) throw new Error("this kind of model is not supported yet");
   const o2 = { ...opt }; if (m.task === "chat" && !hw.webgpu) o2.dtype = o2.dtype || "q8";
-  const pipe = await lb.pipeline(name, m.id, o2);
+  let pipe, firstErr;   // some 16-bit and 4-bit conversions fail to start ("type float16 does not match"); retry with other precisions that exist for this model
+  const sizeOf = d => (m.dtypes || []).find(x => x[0] === d)?.[1];
+  const first = o2.dtype || "fp32";
+  const tries = [first, ...["fp32", "q8", "uint8", "q4"].filter(d => d !== first && sizeOf(d) && sizeOf(d) < 900e6)];
+  for (const d of tries) {
+    try { pipe = await lb.pipeline(name, m.id, { ...o2, dtype: d === "fp32" ? undefined : d }); break; }
+    catch (e) { firstErr = firstErr || e; const msg = String(e.message || e); if (!/create a session|does not match|expected type|float16/i.test(msg) && !/^\d+$/.test(msg)) throw e; st.textContent = "That precision did not work here, trying another..."; }
+  }
+  if (!pipe) throw firstErr;
   loaded = { id: m.id, pipe, task: m.task };
 }
 
@@ -301,12 +309,16 @@ function buildUI(m, body) {
   const put = (...n) => body.append(...n);
 
   if (k === "chat") {
-    const log = el("div", { className: "chatlog" }), ta1 = ta("Type a message and press Enter", "", 2), send = el("button", { className: "sm", type: "button" }, "Send"), stop = el("button", { className: "sm ghost", type: "button" }, "Stop"), clear = el("button", { className: "sm ghost", type: "button" }, "New chat");
+    const log = el("div", { className: "chatlog" }), ta1 = ta("Message " + m.name.replace(/^.*\//, ""), "", 1), send = el("button", { className: "sendbtn", type: "button", title: "Send" }, "↑"), stop = el("button", { className: "sm ghost stopbtn", type: "button", style: "display:none" }, "Stop"), clear = el("button", { className: "sm ghost", type: "button" }, "New chat");
     const hasTpl = !!P.tokenizer?.chat_template; let hist = [];
     const sys = el("input", { type: "text", value: "You are a helpful, honest assistant. Keep answers short and clear.", placeholder: "System prompt" });
     // reasoning models write <think>...</think> before the answer: keep it out of the way (collapsed), and let Qwen3 skip it entirely
     const canToggle = /qwen3/i.test(m.name) && hasTpl, think = el("input", { type: "checkbox" });
-    put(hasTpl ? el("label", { className: "f" }, "System prompt") : "", hasTpl ? sys : "", canToggle ? el("label", { className: "f", style: "cursor:pointer" }, think, " Let the model think first (slower, sometimes better answers)") : "", log, ta1, el("div", { className: "row2" }, send, stop, clear));
+    const opts = el("details", { className: "copts" }, el("summary", {}, "Chat settings"), hasTpl ? el("label", { className: "f" }, "System prompt") : "", hasTpl ? sys : "", canToggle ? el("label", { className: "f", style: "cursor:pointer" }, think, " Let the model think first (slower, sometimes better answers)") : "");
+    const hello = el("div", { className: "chello" }, el("h3", {}, "Say hi to " + m.name.replace(/^.*\//, "")), el("p", {}, "Runs on your device. Nothing you type leaves this tab."), el("div", { className: "chips" }));
+    for (const q of ["Hello! What can you do?", "Explain gravity to a 5 year old", "Write a short poem about the sea", "Give me three study tips"]) { const c = el("button", { className: "chip", type: "button" }, q); c.onclick = () => { ta1.value = q; doSend(); }; hello.lastChild.append(c); }
+    log.append(hello);
+    put(el("div", { className: "chatbar" }, opts, clear), log, el("div", { className: "composer2" }, ta1, stop, send));
     const render = (box, text) => {
       const open = text.indexOf("<think>"), close = text.indexOf("</think>");
       if (open < 0 && close < 0) { box.textContent = text; return; }
@@ -317,9 +329,9 @@ function buildUI(m, body) {
       if (wasOpen) d.open = true;
       box.replaceChildren(d, el("div", {}, answer.trim()));
     };
-    const add = (w, t) => { const d = el("div", { className: "m " + (w === "You" ? "u" : "a") }, el("div", { className: "w" }, w), el("div", { className: "b" }, t)); log.append(d); log.scrollTop = log.scrollHeight; return d.lastChild; };
+    const add = (w, t) => { hello.remove(); const u = w === "You", d = el("div", { className: "m " + (u ? "u" : "a") }, u ? "" : el("div", { className: "av" }, w.replace(/^.*\//, "").slice(0, 1).toUpperCase()), el("div", { className: "mcc" }, u ? "" : el("div", { className: "w" }, w.replace(/^.*\//, "")), el("div", { className: "b" }, t))); log.append(d); log.scrollTop = log.scrollHeight; return d.querySelector(".b"); };
     const doSend = async () => {
-      const t = ta1.value.trim(); if (!t || send.disabled) return; ta1.value = ""; send.disabled = true; gen.stop = false; add("You", t); const b = add(m.name, "..."); let acc = "";
+      const t = ta1.value.trim(); if (!t || send.disabled) return; ta1.value = ""; send.disabled = true; stop.style.display = ""; gen.stop = false; add("You", t); const b = add(m.name, "..."); b.classList.add("typing"); let acc = "";
       try {
         const { TextStreamer, InterruptableStoppingCriteria } = T; const sc = new InterruptableStoppingCriteria(); stop.onclick = () => { gen.stop = true; sc.interrupt(); };
         let input; if (hasTpl) { hist.push({ role: "user", content: t }); input = [{ role: "system", content: sys.value }, ...hist.slice(-12)]; } else input = t;
@@ -328,9 +340,9 @@ function buildUI(m, body) {
         await P(input, { max_new_tokens: think.checked || /deepseek-r1/i.test(m.name) ? 1200 : 400, do_sample: true, temperature: 0.7, top_p: 0.9, repetition_penalty: 1.1, streamer, stopping_criteria: sc });
         if (hasTpl) hist.push({ role: "assistant", content: acc.replace(/<think>[\s\S]*?<\/think>/g, "").trim() });
       } catch (e) { render(b, acc); b.append("\n[Error: " + (e.message || e) + "]"); }
-      send.disabled = false; ta1.focus();
+      b.classList.remove("typing"); send.disabled = false; stop.style.display = "none"; ta1.focus();
     };
-    send.onclick = doSend; ta1.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); doSend(); } }; clear.onclick = () => { hist = []; log.replaceChildren(); };
+    send.onclick = doSend; ta1.oninput = () => { ta1.style.height = "auto"; ta1.style.height = Math.min(ta1.scrollHeight, 140) + "px"; }; ta1.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); doSend(); } }; clear.onclick = () => { hist = []; log.replaceChildren(hello); };
     ta1.focus(); return;
   }
   if (k === "translation") {

@@ -98,3 +98,12 @@ body.chatpage { height: 100vh; overflow: hidden; }
 #loadline { height: 2px; background: var(--line); display: none; }
 #loadline div { height: 100%; width: 0; background: #fff; transition: width .15s; }
 @media (max-width: 640px) { nav a { padding: 6px 8px; font-size: 13px; } .top-in { gap: 12px; padding: 0 14px; } .brand small { display: none; } #log { padding: 18px 14px 8px; } #dock { padding: 6px 12px 12px; } .creat span.l { display: none; } main.page { padding-top: 44px; } }
+
+/* real-chat look: avatar + name for the bot, bubble for you */
+.msg:not(.user) { flex-direction: row; gap: 12px; align-items: flex-start; }
+.msg .av { flex: none; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#8b5cf6); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; margin-top: 2px; }
+.msg .mc { min-width: 0; flex: 1; }
+.msg:not(.user) .who { text-transform: none; letter-spacing: 0; font-family: inherit; font-size: 13px; font-weight: 600; color: #cfcfcf; }
+.msg:not(.user) .body { line-height: 1.6; }
+.msg.user .body { white-space: pre-wrap; }
+.badge { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #2563eb; color: #fff; border-radius: 99px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }

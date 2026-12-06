@@ -11,20 +11,22 @@ async function getJSON(url) {
   return r.json();
 }
 
-/** Download the weights into one pre-sized buffer, verifying the exact byte count; retries from scratch if the connection drops. */
-async function download(url, expected, id, my) {
+/** Download the weights (one file, or several parts joined together) into one pre-sized buffer, verifying the exact byte count; retries if the connection drops. */
+async function download(urls, expected, id, my) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const res = await fetch(url, { cache: attempt === 1 ? "default" : "reload" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
       const all = new Uint8Array(expected); let got = 0;
-      const reader = res.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read(); if (done) break;
-        if (got + value.length > expected) throw new Error("file is larger than expected");
-        all.set(value, got); got += value.length;
-        self.postMessage({ type: "progress", id, got, total: expected });
-        if (my !== loadToken) { reader.cancel(); return null; }  // user picked another model meanwhile
+      for (const url of urls) {
+        const res = await fetch(url, { cache: attempt === 1 ? "default" : "reload" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const reader = res.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          if (got + value.length > expected) throw new Error("file is larger than expected");
+          all.set(value, got); got += value.length;
+          self.postMessage({ type: "progress", id, got, total: expected });
+          if (my !== loadToken) { reader.cancel(); return null; }  // user picked another model meanwhile
+        }
       }
       if (got !== expected) throw new Error("download incomplete (" + got + " of " + expected + " bytes)");
       return all;
@@ -40,11 +42,11 @@ async function download(url, expected, id, my) {
 async function load(id) {
   const my = ++loadToken;
   model = null; cached = [];
-  if (!tok) tok = new Tokenizer(await getJSON(base + "tokenizer.json"));
   const dir = base + "models/" + id + "/";
   const layout = await getJSON(dir + "weights.json");
+  tok = new Tokenizer(await getJSON(layout.parts ? dir + "tokenizer.json" : base + "tokenizer.json"));   // models with their own vocabulary ship their own tokenizer
   const expected = layout.tensors.reduce((a, t) => Math.max(a, t.offset + t.bytes), 0);
-  const all = await download(dir + "weights.bin", expected, id, my);
+  const all = await download((layout.parts || ["weights.bin"]).map((p) => dir + p), expected, id, my);
   if (!all || my !== loadToken) return;
   self.postMessage({ type: "status", id });
   model = new Model(all.buffer, layout);
@@ -53,7 +55,7 @@ async function load(id) {
 
 function generate(msg) {
   stopFlag = false;
-  const { prompt, temperature, maxNew, raw } = msg;
+  const { prompt, temperature, maxNew, raw } = msg, repPen = msg.repPen || 1;
   let ids = tok.encode(prompt);
   const room = model.cfg.block_size - maxNew;
   if (ids.length > room) ids = ids.slice(ids.length - room);
@@ -66,6 +68,7 @@ function generate(msg) {
   const out = []; let shown = 0, text = "", finish = "length";
   for (let n = 0; n < maxNew; n++) {
     if (stopFlag) { finish = "stopped"; break; }
+    if (repPen > 1) for (const id of new Set(cached.slice(-200).concat(out))) lg[id] = lg[id] > 0 ? lg[id] / repPen : lg[id] * repPen;   // discourage loops
     const t = sample(lg, temperature, 40, 0.9);
     if (t === tok.eos) { finish = "eos"; break; }
     out.push(t);

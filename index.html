@@ -45,10 +45,13 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const log = $("log"), box = $("box"), send = $("send"), form = $("form");
-const worker = new Worker("worker.js");
+let worker = null, workerKind = null;
+const HAS_GPU = !!navigator.gpu;
 const SEND = '<path d="M10 16V4M5 9l5-5 5 5"/>', STOP = '<rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>';
 const SUGGEST = { chat: ["Hello!", "Who are you?", "What is the capital of France?", "Give me three tips for studying.", "Tell me a joke."],
+                  llm: ["Explain gravity to a 5 year old", "What is 17 + 25?", "Write a short story about Paris", "Give me three tips for studying", "Tell me a joke"],
                   raw: ["The history of", "Photosynthesis is the process", "In the early morning,", "A good way to learn math is"] };
+const VESTA_SYS = "You are Vesta, a friendly AI assistant made by Neumann AI. Give clear, helpful answers in plain text.";
 let models = [], cur = null, ready = false, busy = false, history = [], bot = null, drop = false, outBlocked = false;
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
@@ -57,18 +60,18 @@ function lockUI() {
   const can = ready && !busy;
   box.disabled = !ready || busy; send.disabled = !ready;
   $("sendicon").innerHTML = busy ? STOP : SEND;
-  box.placeholder = !ready ? "Loading " + (cur ? cur.name : "model") + "..." : cur.mode === "raw" ? "Type the start of some text..." : "Message Artemis";
+  box.placeholder = !ready ? "Loading " + (cur ? cur.name : "model") + "..." : cur.mode === "raw" ? "Type the start of some text..." : "Message " + cur.name;
 }
 function hero() {
-  log.firstElementChild.innerHTML = `<div id="hero"><h1>${cur.mode === "raw" ? "Artemis Base" : "Say hi to Artemis"}</h1>
-    <p>${cur.mode === "raw" ? "The pretrained model, with no chat tuning. Write the start of a sentence and it will continue it." : "A tiny AI model trained from scratch, running entirely on your device. Short, simple messages work best."}</p>
+  log.firstElementChild.innerHTML = `<div id="hero"><h1>${cur.mode === "raw" ? "Artemis Base" : "Say hi to " + cur.name}</h1>
+    <p>${cur.mode === "raw" ? "The pretrained model, with no chat tuning. Write the start of a sentence and it will continue it." : (cur.engine === "llm" ? "Our most capable model. It runs entirely on your device, so nothing you type is sent anywhere." : cur.engine === "vesta" ? "A 151-million-parameter model we trained from scratch. It runs on your device. Short, simple messages work best." : "A tiny AI model trained from scratch, running entirely on your device. Short, simple messages work best.")}</p>
     <div class="chips" id="chips"></div></div>`;
-  for (const s of SUGGEST[cur.mode]) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = s; b.onclick = () => submit(s); $("chips").appendChild(b); }
+  for (const s of (cur.engine === "llm" ? SUGGEST.llm : SUGGEST[cur.mode])) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = s; b.onclick = () => submit(s); $("chips").appendChild(b); }
 }
 function addMsg(role, text) {
   const m = document.createElement("div"); m.className = "msg " + role;
-  m.innerHTML = `<div class="who">${role === "user" ? "You" : cur.name}</div><div class="body"></div>`;
-  m.lastElementChild.textContent = text; log.firstElementChild.appendChild(m); log.scrollTop = log.scrollHeight; return m.lastElementChild;
+  m.innerHTML = role === "user" ? `<div class="body"></div>` : `<div class="av">${esc(cur.name.slice(0, 1))}</div><div class="mc"><div class="who">${esc(cur.name)}</div><div class="body"></div></div>`;
+  const bd = m.querySelector(".body"); bd.textContent = text; log.firstElementChild.appendChild(m); log.scrollTop = log.scrollHeight; return bd;
 }
 function buildPrompt() {
   if (cur.mode === "raw") return history[history.length - 1].text;
@@ -87,26 +90,35 @@ function submit(msg) {
   outBlocked = false; history.push({ role: "user", text: msg }); addMsg("user", msg);
   bot = addMsg("bot", ""); bot.classList.add("typing"); bot.dataset.t = "";
   busy = true; lockUI();
-  worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: NeumannSettings.getTemp(), maxNew: cur.mode === "raw" ? 80 : 120, raw: cur.mode === "raw" });
+  if (cur.engine === "llm") worker.postMessage({ type: "generate", messages: [{ role: "system", content: VESTA_SYS }, ...(NeumannSettings.getMemory() ? history.slice(-10) : history.slice(-1)).map((h) => ({ role: h.role === "user" ? "user" : "assistant", content: h.text }))], temperature: 0.5, maxNew: 400, repPen: 1.1 });
+  else worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: NeumannSettings.getTemp(), maxNew: cur.mode === "raw" ? 80 : cur.engine === "vesta" ? 200 : 120, raw: cur.mode === "raw", repPen: cur.repPen || 1 });
+}
+function useWorker(kind) {
+  if (workerKind === kind) return;
+  if (worker) worker.terminate();                       // frees the memory of the model we are leaving
+  worker = kind === "llm" ? new Worker("llm-worker.js", { type: "module" }) : new Worker("worker.js");
+  workerKind = kind; worker.onmessage = onWorker;
 }
 function choose(m) {
   if (cur && m.id === cur.id) return;
-  if (busy) { drop = true; worker.postMessage({ type: "stop" }); }
+  if (busy && worker) { drop = true; worker.postMessage({ type: "stop" }); }
   cur = m; ready = false; busy = false; history = []; localStorage.setItem("artemis-model-v2", m.id);
   $("pickname").textContent = m.name; setDot("load"); renderMenu(); hero(); lockUI();
   $("fine").firstChild.textContent = m.mode === "raw" ? "The base model rambles and repeats, and does not follow instructions. " : cur.name + " is a small model from Neumann AI and often gets things wrong. Nothing you type leaves your device. ";
-  worker.postMessage({ type: "load", id: m.id });
+  useWorker(m.engine === "llm" ? "llm" : "tiny"); drop = false;
+  if (m.engine === "llm" && !HAS_GPU) $("fine").firstChild.textContent = "This browser has no WebGPU, so " + m.name + " will run on the CPU and be slow. Chrome or Edge on a computer with a graphics card is best. ";
+  worker.postMessage({ type: "load", id: m.id, device: new URLSearchParams(location.search).get("device") || (HAS_GPU ? "webgpu" : "wasm") });
 }
 function renderMenu() {
   $("menu").innerHTML = "";
   for (const m of models) {
     const o = document.createElement("button"); o.type = "button"; o.className = "opt" + (cur && m.id === cur.id ? " sel" : "");
-    o.innerHTML = `<b>${esc(m.name)}</b><small>${esc(m.desc)} (${esc(m.size)} download)</small>`;
+    o.innerHTML = `<b>${esc(m.name)}${m.engine === "llm" ? " <i class=\"badge\">Best</i>" : ""}</b><small>${esc(m.desc)} (${esc(m.size)} download)</small>`;
     o.onclick = () => { $("menu").classList.remove("open"); choose(m); }; $("menu").appendChild(o);
   }
 }
-worker.onmessage = (e) => {
-  const m = e.data;
+function onWorker(e) {
+  const m = e.data; if (m.type === "error") console.error("worker error:", m.text);
   if (m.id && cur && m.id !== cur.id) return;
   if (m.type === "retry") { box.placeholder = `Connection dropped, retrying (${m.attempt}/3)...`; }
   else if (m.type === "progress") { const pct = Math.min(100, 100 * m.got / m.total); $("loadline").style.display = "block"; $("loadline").firstElementChild.style.width = pct.toFixed(1) + "%"; box.placeholder = `Downloading ${cur.name}... ${pct.toFixed(0)}%`; }
@@ -122,15 +134,15 @@ worker.onmessage = (e) => {
     bot.textContent = bot.dataset.t.replace(/^\s+/, ""); log.scrollTop = log.scrollHeight;
   }
   else if (m.type === "done") { bot.classList.remove("typing"); const t = bot.dataset.t.trim(); if (!t) bot.textContent = "(no reply)"; history.push({ role: "assistant", text: t || "..." }); busy = false; lockUI(); box.focus(); }
-  else if (m.type === "error") { box.placeholder = "Something went wrong: " + m.text; busy = false; $("loadline").style.display = "none"; }
-};
-form.onsubmit = (e) => { e.preventDefault(); if (busy) worker.postMessage({ type: "stop" }); else submit(); };
+  else if (m.type === "error") { box.placeholder = "Something went wrong: " + m.text; if (bot) { bot.classList.remove("typing"); if (!bot.dataset.t) bot.textContent = "Sorry, this model could not run here. " + m.text; } busy = false; $("loadline").style.display = "none"; if (ready) lockUI(); }
+}
+form.onsubmit = (e) => { e.preventDefault(); if (busy && worker) worker.postMessage({ type: "stop" }); else submit(); };
 box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } };
 box.oninput = () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px"; };
 $("pick").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
 document.addEventListener("click", () => $("menu").classList.remove("open"));
-$("clear").onclick = () => { if (busy) { drop = true; worker.postMessage({ type: "stop" }); } history = []; busy = false; hero(); lockUI(); };
-fetch("models.json").then((r) => r.json()).then((list) => { models = list; const want = localStorage.getItem("artemis-model-v2"); choose(models.find((m) => m.id === want) || models[0]); });
+$("clear").onclick = () => { if (busy && worker) { drop = true; worker.postMessage({ type: "stop" }); } history = []; busy = false; hero(); lockUI(); };
+fetch("models.json").then((r) => r.json()).then((list) => { models = list; const want = localStorage.getItem("artemis-model-v2"); choose(models.find((m) => m.id === want) || models.find((m) => m.id === "artemis-1.3") || models[0]); });
 </script>
 </body>
 </html>
