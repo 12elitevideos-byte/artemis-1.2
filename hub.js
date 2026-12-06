@@ -217,7 +217,7 @@ async function openPanel(m) {
   if (!hw.webgpu && /q4|fp16|bnb4/.test(m.dtype)) { st.textContent = "This model needs WebGPU, which this browser does not have. Try Chrome or Edge on a computer with a graphics card."; return; }
   try {
     await ensureLoaded(m, st, bars); bars.replaceChildren();
-    st.textContent = (hw.webgpu ? "Running on your graphics card (WebGPU)." : "Running on your CPU (WebAssembly), so expect it to be slow.") + " Nothing leaves this tab.";
+    st.textContent = (hw.webgpu && loaded?.device !== "wasm" ? "Running on your graphics card (WebGPU)." : "Running on your CPU (WebAssembly), so expect it to be slow.") + " Nothing leaves this tab.";
     await scanCache(); renderStorage(); renderList(); buildUI(m, body);
   } catch (e) {
     console.error(e); bars.replaceChildren(); loaded = null; runtimeBroken = true;
@@ -241,7 +241,7 @@ async function ensureLoaded(m, st, bars) {
     if (tot) st.textContent = got >= tot ? "Starting the model..." : `Downloading ${m.name}: ${Math.round(100 * got / tot)}%  (${fmtB(got)} of ${fmtB(tot)})`;
   };
   st.textContent = "Preparing " + m.name + "...";
-  const device = hw.webgpu ? "webgpu" : "wasm";
+  const device = hw.webgpu && !/speecht5/i.test(m.name) ? "webgpu" : "wasm";   // SpeechT5 fails on the GPU ("Can't use matmul on the given tensors"), so it runs on the CPU
   const dtype = !hw.webgpu && (m.dtype === "fp32" || m.dtype === "q8") ? m.dtype : m.dtype;
   const opt = { device, dtype: dtype === "fp32" ? undefined : dtype, progress_callback: prog };
   const T_ = { chat: "text-generation", translation: "translation", summarization: "summarization", sentiment: "text-classification", ner: "token-classification", "zero-shot-text": "zero-shot-classification", qa: "question-answering", embeddings: "feature-extraction", "fill-mask": "fill-mask", "speech-to-text": "automatic-speech-recognition", "audio-classification": "audio-classification", "object-detection": "object-detection", depth: "depth-estimation", segmentation: "image-segmentation", "image-classification": "image-classification", upscale: "image-to-image", "zero-shot-image": "zero-shot-image-classification", "find-anything": "zero-shot-object-detection", caption: "image-to-text", "background-removal": "background-removal" };
@@ -267,7 +267,7 @@ async function ensureLoaded(m, st, bars) {
     catch (e) { firstErr = firstErr || e; const msg = String(e.message || e); if (!/create a session|does not match|expected type|float16/i.test(msg) && !/^\d+$/.test(msg)) throw e; st.textContent = "That precision did not work here, trying another..."; }
   }
   if (!pipe) throw firstErr;
-  loaded = { id: m.id, pipe, task: m.task };
+  loaded = { id: m.id, pipe, task: m.task, device };
 }
 
 /* ---------- task UIs ---------- */
