@@ -58,13 +58,13 @@ let CAT = [], cached = new Map(), hw = { webgpu: false, f16: false }, pageSize =
 const F = { q: "", sort: "pop", maxsz: 0, onlydl: false };
 
 /* ---------- cache index (what is already downloaded) ---------- */
+const VCACHE = "neumann-llm-v1";
 async function scanCache() {
   cached = new Map();
   if (!("caches" in window)) return;
   try {
-    if (!(await caches.has(CACHE))) return;
-    const c = await caches.open(CACHE);
-    for (const req of await c.keys()) {
+    const c = (await caches.has(CACHE)) ? await caches.open(CACHE) : null;
+    for (const req of c ? await c.keys() : []) {
       const m = req.url.match(/^https:\/\/huggingface\.co\/(.+?)\/resolve\//);
       if (!m) continue;
       let sz = 0;
@@ -72,9 +72,18 @@ async function scanCache() {
       const e = cached.get(m[1]) || { bytes: 0, files: 0 };
       e.bytes += sz; e.files++; cached.set(m[1], e);
     }
+    if (await caches.has(VCACHE)) {   // our own Vesta models live in their own cache
+      const v = await caches.open(VCACHE);
+      for (const req of await v.keys()) {
+        const m = req.url.match(/\/models\/(vesta-[^/]+)\//); if (!m) continue;
+        let sz = 0; try { const r = await v.match(req); sz = +(r.headers.get("content-length") || 0); if (!sz) sz = (await r.clone().blob()).size; } catch {}
+        const e = cached.get(m[1]) || { bytes: 0, files: 0 }; e.bytes += sz; e.files++; cached.set(m[1], e);
+      }
+    }
   } catch (e) { console.warn("cache scan failed", e); }
 }
 async function deleteModel(id) {
+  if (/^vesta-/.test(id)) { const v = await caches.open(VCACHE); for (const req of await v.keys()) if (req.url.includes("/models/" + id + "/")) await v.delete(req); return; }
   const c = await caches.open(CACHE);
   for (const req of await c.keys()) if (req.url.startsWith(`https://huggingface.co/${id}/resolve/`)) await c.delete(req);
   if (loaded && loaded.id === id) { try { await loaded.pipe?.dispose?.(); } catch {} loaded = null; }
@@ -147,7 +156,10 @@ function card(m) {
   if (dl) meta.append(el("span", { className: "tag on" }, "Downloaded " + fmtB(dl.bytes)));
   c.append(meta);
   const acts = el("div", { className: "acts" });
-  if (ours) acts.append(el("a", { className: "sm", href: m.href, style: "text-decoration:none" }, "Chat with it"));
+  if (ours) {
+    acts.append(el("a", { className: "sm", href: m.href, style: "text-decoration:none" }, "Chat with it"));
+    if (dl && /^vesta-/.test(m.id)) { const del = el("button", { className: "sm ghost danger", type: "button" }, "Delete download"); del.onclick = async () => { del.disabled = true; await deleteModel(m.id); await scanCache(); renderAll(); }; acts.append(del); }
+  }
   else {
     const run = el("button", { className: "sm", type: "button" }, dl ? "Run" : "Download and run"); run.onclick = () => openPanel(m); acts.append(run);
     if (dl) { const del = el("button", { className: "sm ghost danger", type: "button" }, "Delete"); del.onclick = async () => { del.disabled = true; await deleteModel(m.id); await scanCache(); renderAll(); }; acts.append(del); }
@@ -168,7 +180,7 @@ function renderStorage() {
   const total = [...cached.values()].reduce((a, b) => a + b.bytes, 0);
   const s = el("div", { className: "stor" });
   const head = el("div", { className: "row" }, el("div", { className: "n" }, el("b", {}, "On this device: "), `${cached.size} model${cached.size > 1 ? "s" : ""}, ${fmtB(total)}`));
-  const all = el("button", { className: "sm ghost danger", type: "button" }, "Delete all"); all.onclick = async () => { if (!confirm("Delete every downloaded model from this browser?")) return; await caches.delete(CACHE); loaded = null; await scanCache(); renderAll(); }; head.append(all);
+  const all = el("button", { className: "sm ghost danger", type: "button" }, "Delete all"); all.onclick = async () => { if (!confirm("Delete every downloaded model from this browser?")) return; await caches.delete(CACHE); await caches.delete(VCACHE); loaded = null; await scanCache(); renderAll(); }; head.append(all);
   const pers = el("button", { className: "sm ghost", type: "button" }, "Keep my models"); pers.title = "Ask the browser not to evict downloaded models"; pers.onclick = async () => { const ok = navigator.storage?.persist ? await navigator.storage.persist() : false; pers.textContent = ok ? "Models are kept" : "Browser declined"; }; head.append(pers);
   s.append(head);
   for (const [id, e] of [...cached].sort((a, b) => b[1].bytes - a[1].bytes)) {

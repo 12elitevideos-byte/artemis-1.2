@@ -12,13 +12,17 @@ async function getJSON(url) {
 }
 
 /** Download the weights (one file, or several parts joined together) into one pre-sized buffer, verifying the exact byte count; retries if the connection drops. */
+let layout_parts = false;
 async function download(urls, expected, id, my) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const all = new Uint8Array(expected); let got = 0;
       for (const url of urls) {
-        const res = await fetch(url, { cache: attempt === 1 ? "default" : "reload" });
+        const store = self.caches ? await caches.open("neumann-llm-v1") : null;   // kept in Cache Storage so More AI can show and delete it
+        const hit = attempt === 1 && store ? await store.match(url) : null;
+        const res = hit || await fetch(url, { cache: attempt === 1 ? "default" : "reload" });
         if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!hit && store && layout_parts) store.put(url, res.clone()).catch(() => {});
         const reader = res.body.getReader();
         for (;;) {
           const { done, value } = await reader.read(); if (done) break;
@@ -46,6 +50,7 @@ async function load(id) {
   const layout = await getJSON(dir + "weights.json");
   tok = new Tokenizer(await getJSON(layout.parts ? dir + "tokenizer.json" : base + "tokenizer.json"));   // models with their own vocabulary ship their own tokenizer
   const expected = layout.tensors.reduce((a, t) => Math.max(a, t.offset + t.bytes), 0);
+  layout_parts = !!layout.parts;
   const all = await download((layout.parts || ["weights.bin"]).map((p) => dir + p), expected, id, my);
   if (!all || my !== loadToken) return;
   self.postMessage({ type: "status", id });
