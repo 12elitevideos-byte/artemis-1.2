@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k)); return e; };
 
 const TASKS = {
-  ours: ["Made by Neumann AI", "Artemis, our own models", "Our own small models. They open on the chat page."],
+  ours: ["Made by Neumann AI", "Artemis and Vesta, our own models", "Our own small models. They open on the chat page."],
   chat: ["Chat", "Text", "Talk to a language model that never leaves your machine."],
   translation: ["Translation", "Text", "Translate text between languages."],
   summarization: ["Summarization", "Text", "Boil a long text down to a few sentences."],
@@ -31,6 +31,8 @@ const TASKS = {
   caption: ["Image Captioning", "Vision plus language", "Write a sentence describing a picture."],
 };
 const OURS = [
+  { id: "vesta-2.2", name: "Vesta 2.2", author: "Neumann AI", task: "ours", size: 496172544, license: "Apache-2.0", downloads: 0, desc: "Our best chat model. Does math, answers questions, writes stories. Needs WebGPU (Chrome or Edge).", href: "index.html?model=vesta-2.2" },
+  { id: "vesta-1.1", name: "Vesta 1.1", author: "Neumann AI", task: "ours", size: 302421504, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "151 million parameters, trained from scratch by us. Runs on any computer, a bit slower.", href: "index.html?model=vesta-1.1" },
   { id: "artemis-1.3", name: "Artemis 1.3", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "Our newest chat model, 30.9 million parameters. Scored 11 out of 20 on our own test. Runs from this website.", href: "index.html" },
   { id: "artemis-1.2", name: "Artemis 1.2", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The first chat-tuned Artemis. Scored 8 out of 20 on our test.", href: "index.html" },
   { id: "artemis-base", name: "Artemis Base", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The raw pretrained model with no chat tuning. Continues text.", href: "index.html" },
