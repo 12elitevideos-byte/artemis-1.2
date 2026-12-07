@@ -76,7 +76,7 @@ async function scanCache() {
     if (await caches.has(VCACHE)) {   // our own Vesta models live in their own cache
       const v = await caches.open(VCACHE);
       for (const req of await v.keys()) {
-        const m = req.url.match(/(?:\/models\/|huggingface\.co\/[^/]+\/)((?:vesta|athena)-[0-9.]+)\//); if (!m) continue;
+        const m = req.url.match(/(?:\/(?:models|ai)\/|huggingface\.co\/[^/]+\/)((?:vesta|athena)-[0-9.]+)\//); if (!m) continue;
         let sz = 0; try { const r = await v.match(req); sz = +(r.headers.get("content-length") || 0); if (!sz) sz = (await r.clone().blob()).size; } catch {}
         const e = cached.get(m[1]) || { bytes: 0, files: 0 }; e.bytes += sz; e.files++; cached.set(m[1], e);
       }

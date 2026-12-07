@@ -10,7 +10,7 @@
 <body class="chatpage">
 <header class="top"><div class="top-in">
   <a class="brand" href="index.html"><i></i>NEUMANN AI</a>
-  <nav><a class="on" href="index.html">Chat</a><a href="models.html">Models</a><a href="hub.html">More AI</a><a href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
+  <nav><a class="on" href="index.html">Chat</a><a href="lineup.html">Models</a><a href="hub.html">More AI</a><a href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
 </div><div id="loadline"><div></div></div></header>
 
 <div id="stage">
@@ -142,7 +142,7 @@ box.oninput = () => { box.style.height = "auto"; box.style.height = Math.min(box
 $("pick").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
 document.addEventListener("click", () => $("menu").classList.remove("open"));
 $("clear").onclick = () => { if (busy && worker) { drop = true; worker.postMessage({ type: "stop" }); } history = []; busy = false; hero(); lockUI(); };
-fetch("models.json").then((r) => r.json()).then((list) => { models = list; const want = new URLSearchParams(location.search).get("model") || localStorage.getItem("artemis-model-v2"); choose(models.find((m) => m.id === want) || models.find((m) => m.id === "vesta-1.1") || models[0]); });
+fetch("ai.json").then((r) => r.json()).then((list) => { models = list; const want = new URLSearchParams(location.search).get("model") || localStorage.getItem("artemis-model-v2"); choose(models.find((m) => m.id === want) || models.find((m) => m.id === "vesta-1.1") || models[0]); });
 </script>
 </body>
 </html>

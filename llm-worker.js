@@ -3,7 +3,7 @@
    (GitHub's file limit), glued back together here and kept in the browser's cache so they are only downloaded once. */
 import * as T from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
-const root = new URL("models/", self.location.href).href, CACHE = "neumann-llm-v1";
+const root = new URL("ai/", self.location.href).href, CACHE = "neumann-llm-v1";
 let tok = null, model = null, curId = null, stopper = null, loadToken = 0;
 
 T.env.backends.onnx.logLevel = "warning"; T.env.allowLocalModels = false; T.env.allowRemoteModels = true;

@@ -46,7 +46,7 @@ async function download(urls, expected, id, my) {
 async function load(id) {
   const my = ++loadToken;
   model = null; cached = [];
-  const dir = base + "models/" + id + "/";
+  const dir = base + "ai/" + id + "/";
   const layout = await getJSON(dir + "weights.json");
   tok = new Tokenizer(await getJSON(layout.parts ? dir + "tokenizer.json" : base + "tokenizer.json"));   // models with their own vocabulary ship their own tokenizer
   const expected = layout.tensors.reduce((a, t) => Math.max(a, t.offset + t.bytes), 0);

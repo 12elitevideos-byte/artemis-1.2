@@ -9,7 +9,7 @@
 <body>
 <header class="top"><div class="top-in">
   <a class="brand" href="index.html"><i></i>NEUMANN AI</a>
-  <nav><a href="index.html">Chat</a><a href="models.html">Models</a><a href="hub.html">More AI</a><a class="on" href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
+  <nav><a href="index.html">Chat</a><a href="lineup.html">Models</a><a href="hub.html">More AI</a><a class="on" href="how.html">How it's made</a><a href="about.html">About</a><a href="settings.html">Settings</a></nav>
 </div></header>
 <main class="page">
   <div class="eyebrow">How Artemis is made</div>
@@ -22,11 +22,11 @@
     <li><b>Build a tokenizer</b>
       <p>A model reads pieces of words called tokens. We trained our own byte-level tokenizer with 16,384 tokens, small enough to keep the model compact.</p></li>
     <li><b>Pretrain</b>
-      <p>91,000 steps of predicting the next token, roughly 15 to 20 hours of graphics card time. Validation loss fell to 2.96 (perplexity 19). This produces <a href="models.html">Artemis Base</a>.</p></li>
+      <p>91,000 steps of predicting the next token, roughly 15 to 20 hours of graphics card time. Validation loss fell to 2.96 (perplexity 19). This produces <a href="lineup.html">Artemis Base</a>.</p></li>
     <li><b>Teach it to chat</b>
       <p>A short second stage on about 18,000 short conversations, learning only from the assistant's replies. The conversations came from a mix of sources: questions and answers written with an open model (Qwen2.5-7B-Instruct), a filtered slice of the open smol-smoltalk set, a few identity examples and script-made drills. This produces Artemis 1.2. Artemis 1.3 repeats this stage on the same base model with about 8,000 cleaner conversations: roughly 3,500 written and checked by hand (with sums computed exactly by a script) plus cleaned chats from the open model.</p></li>
     <li><b>Test it, honestly</b>
-      <p>Standard benchmarks for the base model and a ten-question scale for the chat model. The result is a low score, and we say so on the <a href="models.html">Models</a> page.</p></li>
+      <p>Standard benchmarks for the base model and a ten-question scale for the chat model. The result is a low score, and we say so on the <a href="lineup.html">Models</a> page.</p></li>
     <li><b>Run it in your browser</b>
       <p>The weights are stored in half precision (62 MB) and run by a small JavaScript engine written for this project: tokenizer, transformer and sampling. We checked it against the original model and it produces the same tokens. That is why there is no server and nothing leaves your device.</p></li>
   </ol>
