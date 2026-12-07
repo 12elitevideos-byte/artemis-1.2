@@ -31,12 +31,12 @@ const TASKS = {
   caption: ["Image Captioning", "Vision plus language", "Write a sentence describing a picture."],
 };
 const OURS = [
-  { id: "athena-1.5", name: "Athena 1.5", author: "Neumann AI", task: "ours", size: 1698000000, license: "Apache-2.0", downloads: 0, desc: "Our newest and smartest model: web code, facts, math and everyday chat. Large download. Needs WebGPU (Chrome or Edge).", href: "index.html?model=athena-1.5" },
-  { id: "vesta-2.2", name: "Vesta 2.2", author: "Neumann AI", task: "ours", size: 496172544, license: "Apache-2.0", downloads: 0, desc: "Our best chat model. Does math, answers questions, writes stories. Needs WebGPU (Chrome or Edge).", href: "index.html?model=vesta-2.2" },
-  { id: "vesta-1.1", name: "Vesta 1.1", author: "Neumann AI", task: "ours", size: 302421504, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "151 million parameters, trained from scratch by us. Runs on any computer, a bit slower.", href: "index.html?model=vesta-1.1" },
-  { id: "artemis-1.3", name: "Artemis 1.3", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "Our newest chat model, 30.9 million parameters. Scored 11 out of 20 on our own test. Runs from this website.", href: "index.html" },
-  { id: "artemis-1.2", name: "Artemis 1.2", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The first chat-tuned Artemis. Scored 8 out of 20 on our test.", href: "index.html" },
-  { id: "artemis-base", name: "Artemis Base", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The raw pretrained model with no chat tuning. Continues text.", href: "index.html" },
+  { id: "athena-1.5", name: "Athena 1.5", author: "Neumann AI", task: "ours", size: 1698000000, license: "Apache-2.0", downloads: 0, desc: "Our biggest and smartest model (1.7 billion parameters, built on Qwen3). Writes HTML, CSS and JavaScript, explains code, and chats. Can still be wrong. Needs WebGPU (Chrome or Edge).", href: "index.html?model=athena-1.5" },
+  { id: "vesta-2.2", name: "Vesta 2.2", author: "Neumann AI", task: "ours", size: 496172544, license: "Apache-2.0", downloads: 0, desc: "A smaller, faster smart model (0.5 billion parameters, built on Qwen2.5). Good for everyday chat, simple math and short stories. Needs WebGPU (Chrome or Edge).", href: "index.html?model=vesta-2.2" },
+  { id: "vesta-1.1", name: "Vesta 1.1", author: "Neumann AI", task: "ours", size: 302421504, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "Friendly casual chat. 151 million parameters, trained from scratch by us. Runs on any computer, no graphics card needed.", href: "index.html?model=vesta-1.1" },
+  { id: "artemis-1.3", name: "Artemis 1.3", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "Our tiniest chat model: 30.9 million parameters, trained from scratch, and very fast. Handles simple chat and often gets facts wrong. Scored 11 out of 20 on our test.", href: "index.html" },
+  { id: "artemis-1.2", name: "Artemis 1.2", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The first chat-tuned Artemis: greets you and answers short simple questions, often wrongly. Scored 8 out of 20 on our test.", href: "index.html" },
+  { id: "artemis-base", name: "Artemis Base", author: "Neumann AI", task: "ours", size: 61765632, license: "CC BY-NC-ND 4.0", downloads: 0, desc: "The raw model before chat training. It can't hold a conversation: type the start of some text and it continues it.", href: "index.html" },
 ];
 
 const DESC = [
@@ -261,14 +261,23 @@ async function ensureLoaded(m, st, bars) {
   const o2 = { ...opt }; if (m.task === "chat" && !hw.webgpu) o2.dtype = o2.dtype || "q8";
   let pipe, firstErr;   // some 16-bit and 4-bit conversions fail to start ("type float16 does not match"); retry with other precisions that exist for this model
   const sizeOf = d => (m.dtypes || []).find(x => x[0] === d)?.[1];
-  const first = o2.dtype || "fp32";
+  let first = o2.dtype || "fp32";
+  // 4-bit and 16-bit files of encoder-decoder and detection models often crash the runtime ("Aborted", numeric errors): use the plain version when it is a sensible size
+  if (/^(q4f16|q4|bnb4|fp16)$/.test(first) && ["summarization", "translation", "find-anything", "caption", "qa", "zero-shot-text"].includes(m.task) && sizeOf("fp32") && sizeOf("fp32") <= 700e6) first = "fp32";
   const tries = [first, ...["fp32", "q8", "uint8", "q4"].filter(d => d !== first && sizeOf(d) && sizeOf(d) < 900e6)];
   for (const d of tries) {
     try { pipe = await lb.pipeline(name, m.id, { ...o2, dtype: d === "fp32" ? undefined : d }); break; }
     catch (e) { firstErr = firstErr || e; const msg = String(e.message || e); if (!/create a session|does not match|expected type|float16/i.test(msg) && !/^\d+$/.test(msg)) throw e; st.textContent = "That precision did not work here, trying another..."; }
   }
+  let usedDevice = device;
+  if (!pipe && device === "webgpu") {   // the graphics card could not run it (unsupported operator, memory): the CPU is slower but runs almost anything
+    for (const d of ["fp32", "q8", "uint8"].filter(d => sizeOf(d) && sizeOf(d) < 900e6)) {
+      st.textContent = "The graphics card could not run this model, trying the CPU (slower)...";
+      try { pipe = await lb.pipeline(name, m.id, { ...o2, device: "wasm", dtype: d === "fp32" ? undefined : d }); usedDevice = "wasm"; break; } catch {}
+    }
+  }
   if (!pipe) throw firstErr;
-  loaded = { id: m.id, pipe, task: m.task, device };
+  loaded = { id: m.id, pipe, task: m.task, device: usedDevice };
 }
 
 /* ---------- task UIs ---------- */

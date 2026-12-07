@@ -7,7 +7,7 @@
   "size": "1.7 GB",
   "system": "You are Athena, a helpful AI assistant made by Neumann AI. You are good at web development and answering questions. If you are not sure about a fact, say so instead of guessing.",
   "hf": "McK41/athena-1.5",
-  "desc": "Our newest and smartest model. Good at web code (HTML, CSS, JavaScript), facts, math and everyday chat. Large download, needs a graphics card (WebGPU, Chrome or Edge)."
+  "desc": "Our biggest and smartest model (1.7 billion parameters, built on Qwen3). Writes HTML, CSS and JavaScript, explains code, and chats. Can still be wrong. Needs a graphics card (WebGPU, Chrome or Edge)."
  },
  {
   "id": "vesta-2.2",
@@ -15,7 +15,7 @@
   "mode": "chat",
   "engine": "llm",
   "size": "500 MB",
-  "desc": "Our best model. Much smarter: does math, answers questions, writes stories. Needs a computer with a graphics card (WebGPU, Chrome or Edge).",
+  "desc": "A smaller, faster smart model (0.5 billion parameters, built on Qwen2.5). Good for everyday chat, simple math and short stories. Needs a graphics card (WebGPU, Chrome or Edge).",
   "system": "You are Vesta, a friendly AI assistant made by Neumann AI. Give clear, helpful answers in plain text."
  },
  {
@@ -25,27 +25,27 @@
   "engine": "vesta",
   "repPen": 1.15,
   "size": "302 MB",
-  "desc": "151 million parameters, trained from scratch by us. Bigger than Artemis, runs on any computer, but slower."
+  "desc": "Friendly casual chat. 151 million parameters, trained from scratch by us. Runs on any computer, no graphics card needed."
  },
  {
   "id": "artemis-1.3",
   "name": "Artemis 1.3",
   "mode": "chat",
   "size": "62 MB",
-  "desc": "Newest and improved. Same size as 1.2, tuned on cleaner, checked conversations. Scores higher on our test."
+  "desc": "Our tiniest chat model: 30.9 million parameters, trained from scratch, and very fast. Handles simple chat and often gets facts wrong. Scored 11 out of 20 on our test."
  },
  {
   "id": "artemis-1.2",
   "name": "Artemis 1.2",
   "mode": "chat",
   "size": "62 MB",
-  "desc": "The earlier chat model. Greets you, says who it is, answers short simple questions (often wrongly)."
+  "desc": "The first chat-tuned Artemis: greets you and answers short simple questions, often wrongly. Scored 8 out of 20 on our test."
  },
  {
   "id": "artemis-base",
   "name": "Artemis Base",
   "mode": "raw",
   "size": "62 MB",
-  "desc": "Pretrained only. No chat: type the start of some text and it continues it."
+  "desc": "The raw model before chat training. It can't hold a conversation: type the start of some text and it continues it."
  }
 ]
