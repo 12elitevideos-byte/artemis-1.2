@@ -90,7 +90,7 @@ function submit(msg) {
   outBlocked = false; history.push({ role: "user", text: msg }); addMsg("user", msg);
   bot = addMsg("bot", ""); bot.classList.add("typing"); bot.dataset.t = "";
   busy = true; lockUI();
-  if (cur.engine === "llm") worker.postMessage({ type: "generate", messages: [{ role: "system", content: cur.system || VESTA_SYS }, ...(NeumannSettings.getMemory() ? history.slice(-10) : history.slice(-1)).map((h) => ({ role: h.role === "user" ? "user" : "assistant", content: h.text }))], temperature: 0.5, maxNew: 400, repPen: 1.1 });
+  if (cur.engine === "llm") worker.postMessage({ type: "generate", messages: [{ role: "system", content: cur.system || VESTA_SYS }, ...(NeumannSettings.getMemory() ? history.slice(-10) : history.slice(-1)).map((h) => ({ role: h.role === "user" ? "user" : "assistant", content: h.text }))], temperature: 0.5, maxNew: 32768, repPen: 1.1 });
   else worker.postMessage({ type: "generate", prompt: buildPrompt(), temperature: NeumannSettings.getTemp(), maxNew: cur.mode === "raw" ? 80 : cur.engine === "vesta" ? 200 : 120, raw: cur.mode === "raw", repPen: cur.repPen || 1 });
 }
 function useWorker(kind) {
