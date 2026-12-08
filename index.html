@@ -113,7 +113,7 @@ function renderMenu() {
   $("menu").innerHTML = "";
   for (const m of models) {
     const o = document.createElement("button"); o.type = "button"; o.className = "opt" + (cur && m.id === cur.id ? " sel" : "");
-    o.innerHTML = `<b>${esc(m.name)}${m.engine === "llm" ? " <i class=\"badge\">Best</i>" : ""}</b><small>${esc(m.desc)} (${esc(m.size)} download)</small>`;
+    o.innerHTML = `<b><span>${esc(m.name)}${m.badge ? ` <i class="badge">${esc(m.badge)}</i>` : ""}</span><em>${esc(m.size)}</em></b><small>${esc(m.short || m.desc)}</small>`;
     o.onclick = () => { $("menu").classList.remove("open"); choose(m); }; $("menu").appendChild(o);
   }
 }
